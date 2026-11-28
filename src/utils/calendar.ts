@@ -206,6 +206,25 @@ function parseDateStr(dateStr: string): Date {
     return new Date(y, m - 1, d)
 }
 
+const CALENDAR_OPS = {
+    gregorian: {
+        startOfMonth,
+        endOfMonth,
+        addMonths,
+        getDate,
+        setDate,
+        formatYearMonth: (date: Date) => format(date, 'yyyy-MM'),
+    },
+    jalali: {
+        startOfMonth: startOfMonthJalali,
+        endOfMonth: endOfMonthJalali,
+        addMonths: addMonthsJalali,
+        getDate: getDateJalali,
+        setDate: setDateJalali,
+        formatYearMonth: (date: Date) => formatJalali(date, 'yyyy-MM'),
+    },
+} as const
+
 /**
  * Returns the Gregorian start and end dates (YYYY-MM-DD) for the month containing dateStr.
  * When monthStartDay > 1, computes the custom billing/work month starting on that day.
@@ -221,31 +240,24 @@ export function getMonthRange(
 } {
     const curr = parseDateStr(dateStr)
     const effectiveStartDay = normalizeMonthStartDay(monthStartDay)
-
-    const isJalali = calendar === 'jalali'
-    const getMonthStart = isJalali ? startOfMonthJalali : startOfMonth
-    const getMonthEnd = isJalali ? endOfMonthJalali : endOfMonth
-    const addMonth = isJalali ? addMonthsJalali : addMonths
-    const getDayNum = isJalali ? getDateJalali : getDate
-    const setDayNum = isJalali ? setDateJalali : setDate
+    const ops = CALENDAR_OPS[calendar]
 
     if (effectiveStartDay === 1) {
-        const start = getMonthStart(curr)
-        const end = getMonthEnd(curr)
+        const start = ops.startOfMonth(curr)
+        const end = ops.endOfMonth(curr)
         return {
             start: format(start, 'yyyy-MM-dd'),
             end: format(end, 'yyyy-MM-dd'),
-            monthIdentifier: isJalali
-                ? formatJalali(curr, 'yyyy-MM')
-                : format(curr, 'yyyy-MM'),
+            monthIdentifier: ops.formatYearMonth(curr),
         }
     }
 
-    const dayOfMonth = getDayNum(curr)
-    const anchor = dayOfMonth >= effectiveStartDay ? curr : addMonth(curr, -1)
-    const start = setDayNum(getMonthStart(anchor), effectiveStartDay)
-    const nextPeriodStart = setDayNum(
-        getMonthStart(addMonth(start, 1)),
+    const dayOfMonth = ops.getDate(curr)
+    const anchor =
+        dayOfMonth >= effectiveStartDay ? curr : ops.addMonths(curr, -1)
+    const start = ops.setDate(ops.startOfMonth(anchor), effectiveStartDay)
+    const nextPeriodStart = ops.setDate(
+        ops.startOfMonth(ops.addMonths(start, 1)),
         effectiveStartDay,
     )
     const end = subDays(nextPeriodStart, 1)
@@ -269,14 +281,11 @@ export function stepMonth(
     monthStartDay: number = 1,
 ): string {
     const effectiveStartDay = normalizeMonthStartDay(monthStartDay)
-    const isJalali = calendar === 'jalali'
-    const getMonthStart = isJalali ? startOfMonthJalali : startOfMonth
-    const addMonth = isJalali ? addMonthsJalali : addMonths
-    const setDayNum = isJalali ? setDateJalali : setDate
+    const ops = CALENDAR_OPS[calendar]
 
     if (effectiveStartDay === 1) {
         const curr = parseDateStr(referenceDateStr)
-        const nextMonthDate = getMonthStart(addMonth(curr, step))
+        const nextMonthDate = ops.startOfMonth(ops.addMonths(curr, step))
         return format(nextMonthDate, 'yyyy-MM-dd')
     }
 
@@ -286,8 +295,8 @@ export function stepMonth(
         effectiveStartDay,
     )
     const startDate = parseDateStr(start)
-    const nextMonthDate = setDayNum(
-        getMonthStart(addMonth(startDate, step)),
+    const nextMonthDate = ops.setDate(
+        ops.startOfMonth(ops.addMonths(startDate, step)),
         effectiveStartDay,
     )
     return format(nextMonthDate, 'yyyy-MM-dd')
