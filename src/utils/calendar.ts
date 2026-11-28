@@ -27,6 +27,12 @@ export type CalendarPreference = 'auto' | 'gregorian' | 'jalali'
 export type FirstDayOfWeek = 'auto' | 'saturday' | 'sunday' | 'monday'
 export const MAX_MONTH_START_DAY = 28
 
+export interface CalendarOptions {
+    calendar?: CalendarSystem
+    firstDayOfWeek?: FirstDayOfWeek
+    monthStartDay?: number
+}
+
 /**
  * Resolves the effective calendar system from a setting preference.
  * If 'auto' or unset, checks the system calendar and device locale.
@@ -231,8 +237,7 @@ const CALENDAR_OPS = {
  */
 export function getMonthRange(
     dateStr: string,
-    calendar: CalendarSystem = 'gregorian',
-    monthStartDay: number = 1,
+    { calendar = 'gregorian', monthStartDay = 1 }: CalendarOptions = {},
 ): {
     start: string
     end: string
@@ -277,8 +282,7 @@ export function getMonthRange(
 export function stepMonth(
     referenceDateStr: string,
     step: number,
-    calendar: CalendarSystem = 'gregorian',
-    monthStartDay: number = 1,
+    { calendar = 'gregorian', monthStartDay = 1 }: CalendarOptions = {},
 ): string {
     const effectiveStartDay = normalizeMonthStartDay(monthStartDay)
     const ops = CALENDAR_OPS[calendar]
@@ -289,11 +293,10 @@ export function stepMonth(
         return format(nextMonthDate, 'yyyy-MM-dd')
     }
 
-    const { start } = getMonthRange(
-        referenceDateStr,
+    const { start } = getMonthRange(referenceDateStr, {
         calendar,
-        effectiveStartDay,
-    )
+        monthStartDay: effectiveStartDay,
+    })
     const startDate = parseDateStr(start)
     const nextMonthDate = ops.setDate(
         ops.startOfMonth(ops.addMonths(startDate, step)),
@@ -338,10 +341,12 @@ function formatDateRangeHeader(
 export function formatHeaderDate(
     dateStr: string,
     viewMode: 'day' | 'week' | 'month',
-    calendar: CalendarSystem,
     locale: string,
-    firstDayOfWeek: FirstDayOfWeek = 'auto',
-    monthStartDay: number = 1,
+    {
+        calendar = 'gregorian',
+        firstDayOfWeek = 'auto',
+        monthStartDay = 1,
+    }: CalendarOptions = {},
 ): string {
     if (!dateStr) return ''
 
@@ -381,11 +386,10 @@ export function formatHeaderDate(
     // viewMode === 'month'
     const effectiveStartDay = normalizeMonthStartDay(monthStartDay)
     if (effectiveStartDay > 1) {
-        const { start, end } = getMonthRange(
-            dateStr,
+        const { start, end } = getMonthRange(dateStr, {
             calendar,
-            effectiveStartDay,
-        )
+            monthStartDay: effectiveStartDay,
+        })
         return formatDateRangeHeader(
             parseDateStr(start),
             parseDateStr(end),

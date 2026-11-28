@@ -333,14 +333,14 @@ describe('HomeScreen', () => {
         const todayLabel = formatHeaderDate(
             getFormattedDate(today),
             'day',
-            'gregorian',
             'en',
+            { calendar: 'gregorian' },
         )
         const yesterdayLabel = formatHeaderDate(
             getFormattedDate(yesterday),
             'day',
-            'gregorian',
             'en',
+            { calendar: 'gregorian' },
         )
 
         // Go back a day

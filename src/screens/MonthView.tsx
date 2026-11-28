@@ -187,11 +187,10 @@ export default function MonthView({
         month.includes('-') && month.split('-').length === 2
             ? `${month}-01`
             : month
-    const { start, end } = getMonthRange(
-        dateStr,
-        activeCalendar,
-        activeMonthStartDay,
-    )
+    const { start, end } = getMonthRange(dateStr, {
+        calendar: activeCalendar,
+        monthStartDay: activeMonthStartDay,
+    })
     const loadedEvents = getEventsRange(start, end)
     const events = processEvents(loadedEvents)
     const { todayWorked, dayBalance, overallBalance } = calculateMetrics(
@@ -225,12 +224,9 @@ export default function MonthView({
             <View>
                 {item.showDateHeader ? (
                     <List.Subheader>
-                        {formatHeaderDate(
-                            item.date,
-                            'day',
-                            activeCalendar,
-                            i18n.language,
-                        )}
+                        {formatHeaderDate(item.date, 'day', i18n.language, {
+                            calendar: activeCalendar,
+                        })}
                     </List.Subheader>
                 ) : null}
                 <EventListItem

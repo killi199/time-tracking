@@ -218,12 +218,9 @@ export default function WeekView({
             <View>
                 {item.showDateHeader ? (
                     <List.Subheader>
-                        {formatHeaderDate(
-                            item.date,
-                            'day',
-                            activeCalendar,
-                            i18n.language,
-                        )}
+                        {formatHeaderDate(item.date, 'day', i18n.language, {
+                            calendar: activeCalendar,
+                        })}
                     </List.Subheader>
                 ) : null}
                 <EventListItem
