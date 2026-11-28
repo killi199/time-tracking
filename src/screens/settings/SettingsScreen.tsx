@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
-import { View, StyleSheet } from 'react-native'
+import { ScrollView, View, StyleSheet } from 'react-native'
 import {
     Button,
     Dialog,
@@ -106,57 +106,59 @@ export default function SettingsScreen() {
 
     return (
         <View style={styles.container}>
-            <List.Section>
-                <List.Item
-                    title={t('settings.language')}
-                    description={getLanguageDescription()}
-                    left={() => <List.Icon icon="translate" />}
-                    right={() => <List.Icon icon="chevron-right" />}
-                    onPress={() => {
-                        router.push('/language-settings')
-                    }}
-                    style={styles.listItem}
-                />
-                <List.Item
-                    title={t('settings.calendar')}
-                    description={getCalendarDescription()}
-                    left={() => <List.Icon icon="calendar-month-outline" />}
-                    right={() => <List.Icon icon="chevron-right" />}
-                    onPress={() => {
-                        router.push('/calendar-settings')
-                    }}
-                    style={styles.listItem}
-                />
-                <List.Item
-                    title={t('settings.firstDayOfWeek')}
-                    description={getFirstDayDescription()}
-                    left={() => <List.Icon icon="calendar-week" />}
-                    right={() => <List.Icon icon="chevron-right" />}
-                    onPress={() => {
-                        router.push('/week-start-settings')
-                    }}
-                    style={styles.listItem}
-                />
-                <List.Item
-                    title={t('settings.monthStartDay')}
-                    description={getMonthStartDescription()}
-                    left={() => <List.Icon icon="calendar-range" />}
-                    onPress={() => {
-                        setSelectedMonthStartDay(monthStartDay)
-                        setMonthStartDialogVisible(true)
-                    }}
-                    style={styles.listItem}
-                />
-                <List.Item
-                    title={t('settings.workHours')}
-                    description={`${String(targetHours)} h ${String(targetMinutes)} min`}
-                    left={() => <List.Icon icon="clock-outline" />}
-                    onPress={() => {
-                        setWorkHoursPickerVisible(true)
-                    }}
-                    style={styles.listItem}
-                />
-            </List.Section>
+            <ScrollView style={styles.scrollView}>
+                <List.Section>
+                    <List.Item
+                        title={t('settings.language')}
+                        description={getLanguageDescription()}
+                        left={() => <List.Icon icon="translate" />}
+                        right={() => <List.Icon icon="chevron-right" />}
+                        onPress={() => {
+                            router.push('/language-settings')
+                        }}
+                        style={styles.listItem}
+                    />
+                    <List.Item
+                        title={t('settings.calendar')}
+                        description={getCalendarDescription()}
+                        left={() => <List.Icon icon="calendar-month-outline" />}
+                        right={() => <List.Icon icon="chevron-right" />}
+                        onPress={() => {
+                            router.push('/calendar-settings')
+                        }}
+                        style={styles.listItem}
+                    />
+                    <List.Item
+                        title={t('settings.firstDayOfWeek')}
+                        description={getFirstDayDescription()}
+                        left={() => <List.Icon icon="calendar-week" />}
+                        right={() => <List.Icon icon="chevron-right" />}
+                        onPress={() => {
+                            router.push('/week-start-settings')
+                        }}
+                        style={styles.listItem}
+                    />
+                    <List.Item
+                        title={t('settings.monthStartDay')}
+                        description={getMonthStartDescription()}
+                        left={() => <List.Icon icon="calendar-range" />}
+                        onPress={() => {
+                            setSelectedMonthStartDay(monthStartDay)
+                            setMonthStartDialogVisible(true)
+                        }}
+                        style={styles.listItem}
+                    />
+                    <List.Item
+                        title={t('settings.workHours')}
+                        description={`${String(targetHours)} h ${String(targetMinutes)} min`}
+                        left={() => <List.Icon icon="clock-outline" />}
+                        onPress={() => {
+                            setWorkHoursPickerVisible(true)
+                        }}
+                        style={styles.listItem}
+                    />
+                </List.Section>
+            </ScrollView>
 
             <AdaptiveDateTimePicker
                 visible={workHoursPickerVisible}
@@ -291,5 +293,8 @@ const styles = StyleSheet.create({
     },
     listItem: {
         paddingHorizontal: 16,
+    },
+    scrollView: {
+        flex: 1,
     },
 })
