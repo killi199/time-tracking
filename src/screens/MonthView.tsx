@@ -16,7 +16,7 @@ import { sumDailyTargets } from '../utils/workHours'
 import {
     getMonthRange,
     getActiveCalendarSystem,
-    getSavedMonthStartDay,
+    useSavedMonthStartDay,
     formatHeaderDate,
     CalendarSystem,
 } from '../utils/calendar'
@@ -179,9 +179,10 @@ export default function MonthView({
 
     const theme = useTheme()
     const { t, i18n } = useTranslation()
+    const savedMonthStartDay = useSavedMonthStartDay()
 
     const activeCalendar = calendar ?? getActiveCalendarSystem()
-    const activeMonthStartDay = monthStartDay ?? getSavedMonthStartDay()
+    const activeMonthStartDay = monthStartDay ?? savedMonthStartDay
     const dateStr =
         month.includes('-') && month.split('-').length === 2
             ? `${month}-01`

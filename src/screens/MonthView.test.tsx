@@ -34,6 +34,7 @@ jest.mock('../db/database', () => ({
     getOverallStats: jest.fn(),
     getWorkHoursHistory: jest.fn(),
     getSetting: jest.fn(),
+    subscribeSettings: jest.fn(() => () => {}),
 }))
 
 const renderWithProvider = (ui: React.ReactElement) =>
