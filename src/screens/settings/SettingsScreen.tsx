@@ -22,6 +22,7 @@ import {
 } from '../../db/database'
 import { getFormattedDate } from '../../utils/time'
 import {
+    MAX_MONTH_START_DAY,
     useSavedCalendarSystem,
     useSavedFirstDayOfWeek,
     useSavedMonthStartDay,
@@ -29,12 +30,14 @@ import {
 
 const getSavedLanguage = (): string => getSetting('language') || 'auto'
 
-const MONTH_START_DAY_ROWS = [
-    [1, 2, 3, 4, 5, 6, 7],
-    [8, 9, 10, 11, 12, 13, 14],
-    [15, 16, 17, 18, 19, 20, 21],
-    [22, 23, 24, 25, 26, 27, 28],
-]
+const MONTH_START_DAY_ROWS = Array.from(
+    { length: Math.ceil(MAX_MONTH_START_DAY / 7) },
+    (_, rowIndex) =>
+        Array.from(
+            { length: 7 },
+            (_, colIndex) => rowIndex * 7 + colIndex + 1,
+        ).filter((day) => day <= MAX_MONTH_START_DAY),
+)
 
 export default function SettingsScreen() {
     const { t, i18n } = useTranslation()

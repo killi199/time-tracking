@@ -25,6 +25,7 @@ import { getSetting, subscribeSettings } from '../db/database'
 export type CalendarSystem = 'gregorian' | 'jalali'
 export type CalendarPreference = 'auto' | 'gregorian' | 'jalali'
 export type FirstDayOfWeek = 'auto' | 'saturday' | 'sunday' | 'monday'
+export const MAX_MONTH_START_DAY = 28
 
 /**
  * Resolves the effective calendar system from a setting preference.
@@ -107,11 +108,7 @@ export function getSavedMonthStartDay(): number {
     if (!saved || !/^\d+$/.test(saved)) {
         return 1
     }
-    const parsed = Number.parseInt(saved, 10)
-    if (parsed >= 1 && parsed <= 28) {
-        return parsed
-    }
-    return 1
+    return normalizeMonthStartDay(Number.parseInt(saved, 10))
 }
 
 /**
@@ -197,7 +194,7 @@ function normalizeMonthStartDay(monthStartDay: number): number {
     if (
         Number.isInteger(monthStartDay) &&
         monthStartDay >= 1 &&
-        monthStartDay <= 28
+        monthStartDay <= MAX_MONTH_START_DAY
     ) {
         return monthStartDay
     }
