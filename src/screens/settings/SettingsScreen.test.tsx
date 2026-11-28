@@ -1,11 +1,18 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals'
-import { render, screen, userEvent, act } from '@testing-library/react-native'
+import {
+    render,
+    screen,
+    userEvent,
+    act,
+    waitFor,
+} from '@testing-library/react-native'
 import SettingsScreen from './SettingsScreen'
 import { useRouter } from 'expo-router'
 import {
     getDailyTargetMinutes,
     setDailyTargetMinutes,
     getSetting,
+    setSetting,
 } from '../../db/database'
 import { getFormattedDate } from '../../utils/time'
 import { PaperProvider } from 'react-native-paper'
@@ -25,6 +32,7 @@ jest.mock('../../db/database', () => ({
     getDailyTargetMinutes: jest.fn(),
     setDailyTargetMinutes: jest.fn(),
     getSetting: jest.fn(),
+    setSetting: jest.fn(),
     subscribeSettings: jest.fn((listener: () => void) => {
         mockSettingsListeners.add(listener)
         return () => {
@@ -113,10 +121,6 @@ describe('SettingsScreen', () => {
             text: 'settings.firstDayOfWeek',
             route: '/week-start-settings',
         },
-        {
-            text: 'settings.monthStartDay',
-            route: '/month-start-settings',
-        },
     ])('navigates to $route when $text is pressed', async ({ text, route }) => {
         const user = userEvent.setup()
         await render(
@@ -127,6 +131,57 @@ describe('SettingsScreen', () => {
 
         await user.press(screen.getByText(text))
         expect(mockRouter.push).toHaveBeenCalledWith(route)
+    })
+
+    it('opens month start dialog, selects a day, and saves on confirm', async () => {
+        const user = userEvent.setup()
+        await render(
+            <PaperProvider>
+                <SettingsScreen />
+            </PaperProvider>,
+        )
+
+        await user.press(screen.getByText('settings.monthStartDay'))
+
+        expect(
+            await screen.findByText('settings.monthStartDayTitle'),
+        ).toBeOnTheScreen()
+        expect(screen.getByTestId('month-start-day-1')).toBeOnTheScreen()
+        expect(screen.getByTestId('month-start-day-28')).toBeOnTheScreen()
+
+        await user.press(screen.getByTestId('month-start-day-15'))
+        await user.press(screen.getByText('common.confirm'))
+
+        expect(setSetting).toHaveBeenCalledWith('month_start_day', '15')
+        await waitFor(() => {
+            expect(
+                screen.queryByText('settings.monthStartDayTitle'),
+            ).not.toBeOnTheScreen()
+        })
+    })
+
+    it('cancels month start dialog without saving', async () => {
+        const user = userEvent.setup()
+        await render(
+            <PaperProvider>
+                <SettingsScreen />
+            </PaperProvider>,
+        )
+
+        await user.press(screen.getByText('settings.monthStartDay'))
+        expect(
+            await screen.findByText('settings.monthStartDayTitle'),
+        ).toBeOnTheScreen()
+
+        await user.press(screen.getByTestId('month-start-day-20'))
+        await user.press(screen.getByText('common.cancel'))
+
+        expect(setSetting).not.toHaveBeenCalled()
+        await waitFor(() => {
+            expect(
+                screen.queryByText('settings.monthStartDayTitle'),
+            ).not.toBeOnTheScreen()
+        })
     })
 
     it('opens time picker and updates work hours on confirm', async () => {

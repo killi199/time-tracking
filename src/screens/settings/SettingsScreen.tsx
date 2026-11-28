@@ -1,6 +1,15 @@
 import { useState, useSyncExternalStore } from 'react'
 import { View, StyleSheet } from 'react-native'
-import { List, Snackbar } from 'react-native-paper'
+import {
+    Button,
+    Dialog,
+    List,
+    Portal,
+    Snackbar,
+    Text,
+    TouchableRipple,
+    useTheme,
+} from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
 import AdaptiveDateTimePicker from '../../components/AdaptiveDateTimePicker'
@@ -8,6 +17,7 @@ import {
     getDailyTargetMinutes,
     setDailyTargetMinutes,
     getSetting,
+    setSetting,
     subscribeSettings,
 } from '../../db/database'
 import { getFormattedDate } from '../../utils/time'
@@ -19,14 +29,25 @@ import {
 
 const getSavedLanguage = (): string => getSetting('language') || 'auto'
 
+const MONTH_START_DAY_ROWS = [
+    [1, 2, 3, 4, 5, 6, 7],
+    [8, 9, 10, 11, 12, 13, 14],
+    [15, 16, 17, 18, 19, 20, 21],
+    [22, 23, 24, 25, 26, 27, 28],
+]
+
 export default function SettingsScreen() {
     const { t, i18n } = useTranslation()
     const router = useRouter()
+    const theme = useTheme()
 
     const [dailyTarget, setDailyTarget] = useState(() =>
         getDailyTargetMinutes(getFormattedDate(new Date())),
     )
     const [workHoursPickerVisible, setWorkHoursPickerVisible] = useState(false)
+    const [monthStartDialogVisible, setMonthStartDialogVisible] =
+        useState(false)
+    const [selectedMonthStartDay, setSelectedMonthStartDay] = useState(1)
     const [snackbarText, setSnackbarText] = useState<string | null>(null)
 
     const calendarSystem = useSavedCalendarSystem()
@@ -78,6 +99,11 @@ export default function SettingsScreen() {
         setSnackbarText(t('settings.workHoursEffectiveNote'))
     }
 
+    const handleMonthStartConfirm = () => {
+        setSetting('month_start_day', String(selectedMonthStartDay))
+        setMonthStartDialogVisible(false)
+    }
+
     return (
         <View style={styles.container}>
             <List.Section>
@@ -115,9 +141,9 @@ export default function SettingsScreen() {
                     title={t('settings.monthStartDay')}
                     description={getMonthStartDescription()}
                     left={() => <List.Icon icon="calendar-range" />}
-                    right={() => <List.Icon icon="chevron-right" />}
                     onPress={() => {
-                        router.push('/month-start-settings')
+                        setSelectedMonthStartDay(monthStartDay)
+                        setMonthStartDialogVisible(true)
                     }}
                     style={styles.listItem}
                 />
@@ -146,6 +172,89 @@ export default function SettingsScreen() {
                 confirmLabel={t('common.confirm')}
             />
 
+            <Portal>
+                <Dialog
+                    visible={monthStartDialogVisible}
+                    onDismiss={() => {
+                        setMonthStartDialogVisible(false)
+                    }}
+                >
+                    <Dialog.Title>
+                        {t('settings.monthStartDayTitle')}
+                    </Dialog.Title>
+                    <Dialog.Content>
+                        <Text
+                            variant="bodySmall"
+                            style={[
+                                styles.dialogNote,
+                                { color: theme.colors.onSurfaceVariant },
+                            ]}
+                        >
+                            {t('settings.monthStartDayNote')}
+                        </Text>
+                        <View style={styles.dayGrid}>
+                            {MONTH_START_DAY_ROWS.map((row) => (
+                                <View key={row[0]} style={styles.dayRow}>
+                                    {row.map((day) => {
+                                        const isSelected =
+                                            day === selectedMonthStartDay
+                                        return (
+                                            <TouchableRipple
+                                                key={day}
+                                                testID={`month-start-day-${String(day)}`}
+                                                accessibilityRole="button"
+                                                accessibilityState={{
+                                                    selected: isSelected,
+                                                }}
+                                                onPress={() => {
+                                                    setSelectedMonthStartDay(
+                                                        day,
+                                                    )
+                                                }}
+                                                style={[
+                                                    styles.dayCell,
+                                                    isSelected && {
+                                                        backgroundColor:
+                                                            theme.colors
+                                                                .primary,
+                                                    },
+                                                ]}
+                                                borderless
+                                            >
+                                                <Text
+                                                    variant="labelLarge"
+                                                    style={{
+                                                        color: isSelected
+                                                            ? theme.colors
+                                                                  .onPrimary
+                                                            : theme.colors
+                                                                  .onSurface,
+                                                    }}
+                                                >
+                                                    {day}
+                                                </Text>
+                                            </TouchableRipple>
+                                        )
+                                    })}
+                                </View>
+                            ))}
+                        </View>
+                    </Dialog.Content>
+                    <Dialog.Actions>
+                        <Button
+                            onPress={() => {
+                                setMonthStartDialogVisible(false)
+                            }}
+                        >
+                            {t('common.cancel')}
+                        </Button>
+                        <Button onPress={handleMonthStartConfirm}>
+                            {t('common.confirm')}
+                        </Button>
+                    </Dialog.Actions>
+                </Dialog>
+            </Portal>
+
             <Snackbar
                 visible={snackbarText !== null}
                 onDismiss={() => {
@@ -161,6 +270,24 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+    },
+    dayCell: {
+        flex: 1,
+        aspectRatio: 1,
+        borderRadius: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        margin: 2,
+    },
+    dayGrid: {
+        marginTop: 12,
+    },
+    dayRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+    },
+    dialogNote: {
+        marginBottom: 4,
     },
     listItem: {
         paddingHorizontal: 16,
