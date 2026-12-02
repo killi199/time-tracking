@@ -118,6 +118,13 @@ export default function HomeScreen({
             'change',
             (nextAppState) => {
                 if (
+                    appState.current === 'active' &&
+                    INACTIVE_APP_STATES.has(nextAppState)
+                ) {
+                    lastActiveDateRef.current = getFormattedDate(new Date())
+                }
+
+                if (
                     INACTIVE_APP_STATES.has(appState.current) &&
                     nextAppState === 'active'
                 ) {

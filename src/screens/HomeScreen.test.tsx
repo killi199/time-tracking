@@ -1035,4 +1035,57 @@ describe('HomeScreen', () => {
         await unmount()
         jest.useRealTimers()
     })
+
+    it('refreshes lastActiveDateRef when leaving foreground before midnight rollover', async () => {
+        jest.useFakeTimers()
+        jest.setSystemTime(new Date('2026-11-14T23:55:00'))
+        const prevAppState = AppState.currentState
+        AppState.currentState = 'active'
+
+        jest.mocked(getSetting).mockImplementation((key: string) => {
+            if (key === 'calendar_system') return 'gregorian'
+            if (key === 'month_start_day') return '15'
+            return null
+        })
+
+        const user = userEvent.setup()
+        const { unmount } = await renderWithProvider(
+            <HomeScreen viewMode="month" />,
+        )
+
+        try {
+            expect(screen.getByText(/Oct 15.*Nov 14/)).toBeOnTheScreen()
+
+            // Cross midnight while in foreground and select Nov 15
+            jest.setSystemTime(new Date('2026-11-15T00:05:00'))
+            mockDatePickerDate = new Date(2026, 10, 15)
+            await user.press(screen.getByTestId('date-touchable'))
+            await user.press(screen.getByTestId('confirm-date'))
+            expect(screen.getByText(/Nov 15.*Dec 14/)).toBeOnTheScreen()
+
+            const appStateCalls = jest.mocked(AppState.addEventListener).mock
+                .calls
+            const appStateHandler = appStateCalls[
+                appStateCalls.length - 1
+            ][1] as (state: import('react-native').AppStateStatus) => void
+
+            // Background on Nov 15, then resume on Dec 15
+            await act(() => {
+                appStateHandler('background')
+            })
+
+            jest.setSystemTime(new Date('2026-12-15T12:00:00'))
+
+            await act(() => {
+                appStateHandler('active')
+            })
+
+            expect(screen.getByText(/Dec 15.*Jan 14/)).toBeOnTheScreen()
+        } finally {
+            mockDatePickerDate = null
+            AppState.currentState = prevAppState
+            await unmount()
+            jest.useRealTimers()
+        }
+    })
 })
