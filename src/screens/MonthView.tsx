@@ -16,6 +16,7 @@ import { sumDailyTargets } from '../utils/workHours'
 import {
     getMonthRange,
     getActiveCalendarSystem,
+    useSavedMonthStartDay,
     formatHeaderDate,
     CalendarSystem,
 } from '../utils/calendar'
@@ -36,6 +37,7 @@ interface MonthViewProps {
     onDeleteEvent: (event: TimeEvent, close?: () => void) => void
     refreshTrigger: number
     calendar?: CalendarSystem
+    monthStartDay?: number
 }
 
 function calculateMetrics(currentEvents: TimeEvent[], cutoffDate: string) {
@@ -171,18 +173,24 @@ export default function MonthView({
     onDeleteEvent,
     refreshTrigger,
     calendar,
+    monthStartDay,
 }: Readonly<MonthViewProps>) {
     const [, setTick] = useState(0)
 
     const theme = useTheme()
     const { t, i18n } = useTranslation()
+    const savedMonthStartDay = useSavedMonthStartDay()
 
     const activeCalendar = calendar ?? getActiveCalendarSystem()
+    const activeMonthStartDay = monthStartDay ?? savedMonthStartDay
     const dateStr =
         month.includes('-') && month.split('-').length === 2
             ? `${month}-01`
             : month
-    const { start, end } = getMonthRange(dateStr, activeCalendar)
+    const { start, end } = getMonthRange(dateStr, {
+        calendar: activeCalendar,
+        monthStartDay: activeMonthStartDay,
+    })
     const loadedEvents = getEventsRange(start, end)
     const events = processEvents(loadedEvents)
     const { todayWorked, dayBalance, overallBalance } = calculateMetrics(
@@ -216,12 +224,9 @@ export default function MonthView({
             <View>
                 {item.showDateHeader ? (
                     <List.Subheader>
-                        {formatHeaderDate(
-                            item.date,
-                            'day',
-                            activeCalendar,
-                            i18n.language,
-                        )}
+                        {formatHeaderDate(item.date, 'day', i18n.language, {
+                            calendar: activeCalendar,
+                        })}
                     </List.Subheader>
                 ) : null}
                 <EventListItem

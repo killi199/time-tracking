@@ -25,8 +25,10 @@ import { TimeEvent } from '../types'
 import { useTranslation } from 'react-i18next'
 import { getFormattedTime, getFormattedDate } from '../utils/time'
 import {
+    CalendarOptions,
     useActiveCalendarSystem,
     useSavedFirstDayOfWeek,
+    useSavedMonthStartDay,
     getWeekRange,
     getMonthRange,
     stepMonth,
@@ -100,6 +102,12 @@ export default function HomeScreen({
 
     const calendarSystem = useActiveCalendarSystem()
     const firstDayOfWeek = useSavedFirstDayOfWeek()
+    const monthStartDay = useSavedMonthStartDay()
+    const calendarOptions: CalendarOptions = {
+        calendar: calendarSystem,
+        firstDayOfWeek,
+        monthStartDay,
+    }
 
     // Track app state and date to auto-update on resume
     const appState = useRef(AppState.currentState)
@@ -109,6 +117,13 @@ export default function HomeScreen({
         const subscription = AppState.addEventListener(
             'change',
             (nextAppState) => {
+                if (
+                    appState.current === 'active' &&
+                    INACTIVE_APP_STATES.has(nextAppState)
+                ) {
+                    lastActiveDateRef.current = getFormattedDate(new Date())
+                }
+
                 if (
                     INACTIVE_APP_STATES.has(appState.current) &&
                     nextAppState === 'active'
@@ -136,13 +151,17 @@ export default function HomeScreen({
                             isViewingCurrentPeriod =
                                 currentWeek.start === lastActiveWeek.start
                         } else {
+                            const monthOptions = {
+                                calendar: calendarSystem,
+                                monthStartDay,
+                            }
                             const currentMonth = getMonthRange(
                                 currentDate,
-                                calendarSystem,
+                                monthOptions,
                             )
                             const lastActiveMonth = getMonthRange(
                                 lastActiveDateRef.current,
-                                calendarSystem,
+                                monthOptions,
                             )
                             isViewingCurrentPeriod =
                                 currentMonth.monthIdentifier ===
@@ -166,7 +185,7 @@ export default function HomeScreen({
         return () => {
             subscription.remove()
         }
-    }, [calendarSystem, currentDate, firstDayOfWeek, viewMode])
+    }, [calendarSystem, currentDate, firstDayOfWeek, monthStartDay, viewMode])
 
     const navigation = useNavigation()
 
@@ -182,9 +201,9 @@ export default function HomeScreen({
         if (viewMode === 'month') {
             const currentMonthEnd = getMonthRange(
                 currentDate,
-                calendarSystem,
+                calendarOptions,
             ).end
-            const todayMonthEnd = getMonthRange(todayStr, calendarSystem).end
+            const todayMonthEnd = getMonthRange(todayStr, calendarOptions).end
             return currentMonthEnd < todayMonthEnd
         } else if (viewMode === 'week') {
             const currentWeekStart = getWeekRange(
@@ -211,7 +230,7 @@ export default function HomeScreen({
         const todayStr = getFormattedDate(today)
 
         if (viewMode === 'month') {
-            const steppedDate = stepMonth(currentDate, step, calendarSystem)
+            const steppedDate = stepMonth(currentDate, step, calendarOptions)
             const newDateStr = steppedDate > todayStr ? todayStr : steppedDate
             setCurrentDate(newDateStr)
         } else if (viewMode === 'week') {
@@ -245,9 +264,8 @@ export default function HomeScreen({
     const formattedDate = formatHeaderDate(
         currentDate,
         viewMode,
-        calendarSystem,
         i18n.language,
-        firstDayOfWeek,
+        calendarOptions,
     )
 
     const activeItemCloseCallback = useRef<(() => void) | undefined>(undefined)
@@ -410,11 +428,11 @@ export default function HomeScreen({
         if (viewMode === 'month') {
             const currentMonthId = getMonthRange(
                 currentDate,
-                calendarSystem,
+                calendarOptions,
             ).monthIdentifier
             const targetMonthId = getMonthRange(
                 targetDate,
-                calendarSystem,
+                calendarOptions,
             ).monthIdentifier
             if (targetMonthId > currentMonthId) {
                 nextDirection = 'right'
@@ -495,7 +513,7 @@ export default function HomeScreen({
 
     const animatedViewKey = (() => {
         if (viewMode === 'month') {
-            return `month-${getMonthRange(currentDate, calendarSystem).monthIdentifier}`
+            return `month-${getMonthRange(currentDate, calendarOptions).monthIdentifier}`
         }
         if (viewMode === 'week') {
             return `week-${getWeekRange(currentDate, firstDayOfWeek, calendarSystem).start}`
@@ -633,6 +651,7 @@ export default function HomeScreen({
                                     <MonthView
                                         month={currentDate}
                                         calendar={calendarSystem}
+                                        monthStartDay={monthStartDay}
                                         onEditEvent={showEditDialog}
                                         onDeleteEvent={showDeleteDialog}
                                         refreshTrigger={refreshTrigger}
@@ -665,8 +684,8 @@ export default function HomeScreen({
                                         value={formatHeaderDate(
                                             dialogDate,
                                             'day',
-                                            calendarSystem,
                                             i18n.language,
+                                            calendarOptions,
                                         )}
                                         mode="outlined"
                                         style={styles.dialogInput}

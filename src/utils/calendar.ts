@@ -4,13 +4,18 @@ import {
     endOfMonth,
     endOfWeek,
     format,
+    getDate,
+    setDate,
     startOfMonth,
     startOfWeek,
+    subDays,
 } from 'date-fns'
 import {
     addMonths as addMonthsJalali,
     endOfMonth as endOfMonthJalali,
     format as formatJalali,
+    getDate as getDateJalali,
+    setDate as setDateJalali,
     startOfMonth as startOfMonthJalali,
 } from 'date-fns-jalali'
 import { enUS } from 'date-fns-jalali/locale'
@@ -20,6 +25,13 @@ import { getSetting, subscribeSettings } from '../db/database'
 export type CalendarSystem = 'gregorian' | 'jalali'
 export type CalendarPreference = 'auto' | 'gregorian' | 'jalali'
 export type FirstDayOfWeek = 'auto' | 'saturday' | 'sunday' | 'monday'
+export const MAX_MONTH_START_DAY = 28
+
+export interface CalendarOptions {
+    calendar?: CalendarSystem
+    firstDayOfWeek?: FirstDayOfWeek
+    monthStartDay?: number
+}
 
 /**
  * Resolves the effective calendar system from a setting preference.
@@ -94,6 +106,18 @@ export function getSavedFirstDayOfWeek(): FirstDayOfWeek {
 }
 
 /**
+ * Returns the configured first day of the month (1-28) from database settings.
+ * Defaults to 1.
+ */
+export function getSavedMonthStartDay(): number {
+    const saved = getSetting('month_start_day')
+    if (!saved || !/^\d+$/.test(saved)) {
+        return 1
+    }
+    return normalizeMonthStartDay(Number.parseInt(saved, 10))
+}
+
+/**
  * React hook that subscribes to the active calendar system ('gregorian' | 'jalali').
  * Re-renders reactively when calendar settings change in SQLite.
  */
@@ -115,6 +139,14 @@ export function useSavedCalendarSystem(): CalendarPreference {
  */
 export function useSavedFirstDayOfWeek(): FirstDayOfWeek {
     return useSyncExternalStore(subscribeSettings, getSavedFirstDayOfWeek)
+}
+
+/**
+ * React hook that subscribes to the saved first day of the month (1-28).
+ * Re-renders reactively when month-start-day settings change in SQLite.
+ */
+export function useSavedMonthStartDay(): number {
+    return useSyncExternalStore(subscribeSettings, getSavedMonthStartDay)
 }
 
 /**
@@ -164,36 +196,82 @@ export function getWeekRange(
     }
 }
 
+function normalizeMonthStartDay(monthStartDay: number): number {
+    if (
+        Number.isInteger(monthStartDay) &&
+        monthStartDay >= 1 &&
+        monthStartDay <= MAX_MONTH_START_DAY
+    ) {
+        return monthStartDay
+    }
+    return 1
+}
+
+function parseDateStr(dateStr: string): Date {
+    const [y, m, d] = dateStr.split('-').map(Number)
+    return new Date(y, m - 1, d)
+}
+
+const CALENDAR_OPS = {
+    gregorian: {
+        startOfMonth,
+        endOfMonth,
+        addMonths,
+        getDate,
+        setDate,
+        formatYearMonth: (date: Date) => format(date, 'yyyy-MM'),
+    },
+    jalali: {
+        startOfMonth: startOfMonthJalali,
+        endOfMonth: endOfMonthJalali,
+        addMonths: addMonthsJalali,
+        getDate: getDateJalali,
+        setDate: setDateJalali,
+        formatYearMonth: (date: Date) => formatJalali(date, 'yyyy-MM'),
+    },
+} as const
+
 /**
  * Returns the Gregorian start and end dates (YYYY-MM-DD) for the month containing dateStr.
+ * When monthStartDay > 1, computes the custom billing/work month starting on that day.
  */
 export function getMonthRange(
     dateStr: string,
-    calendar: CalendarSystem = 'gregorian',
+    { calendar = 'gregorian', monthStartDay = 1 }: CalendarOptions = {},
 ): {
     start: string
     end: string
     monthIdentifier: string
 } {
-    const [y, m, d] = dateStr.split('-').map(Number)
-    const curr = new Date(y, m - 1, d)
+    const curr = parseDateStr(dateStr)
+    const effectiveStartDay = normalizeMonthStartDay(monthStartDay)
+    const ops = CALENDAR_OPS[calendar]
 
-    if (calendar === 'jalali') {
-        const start = startOfMonthJalali(curr)
-        const end = endOfMonthJalali(curr)
+    if (effectiveStartDay === 1) {
+        const start = ops.startOfMonth(curr)
+        const end = ops.endOfMonth(curr)
         return {
             start: format(start, 'yyyy-MM-dd'),
             end: format(end, 'yyyy-MM-dd'),
-            monthIdentifier: formatJalali(curr, 'yyyy-MM'),
+            monthIdentifier: ops.formatYearMonth(curr),
         }
     }
 
-    const start = startOfMonth(curr)
-    const end = endOfMonth(curr)
+    const dayOfMonth = ops.getDate(curr)
+    const anchor =
+        dayOfMonth >= effectiveStartDay ? curr : ops.addMonths(curr, -1)
+    const start = ops.setDate(ops.startOfMonth(anchor), effectiveStartDay)
+    const nextPeriodStart = ops.setDate(
+        ops.startOfMonth(ops.addMonths(start, 1)),
+        effectiveStartDay,
+    )
+    const end = subDays(nextPeriodStart, 1)
+    const startStr = format(start, 'yyyy-MM-dd')
+
     return {
-        start: format(start, 'yyyy-MM-dd'),
+        start: startStr,
         end: format(end, 'yyyy-MM-dd'),
-        monthIdentifier: format(curr, 'yyyy-MM'),
+        monthIdentifier: startStr,
     }
 }
 
@@ -204,32 +282,35 @@ export function getMonthRange(
 export function stepMonth(
     referenceDateStr: string,
     step: number,
-    calendar: CalendarSystem = 'gregorian',
+    { calendar = 'gregorian', monthStartDay = 1 }: CalendarOptions = {},
 ): string {
-    const [y, m, d] = referenceDateStr.split('-').map(Number)
-    const curr = new Date(y, m - 1, d)
+    const effectiveStartDay = normalizeMonthStartDay(monthStartDay)
+    const ops = CALENDAR_OPS[calendar]
 
-    if (calendar === 'jalali') {
-        const nextMonthDate = startOfMonthJalali(addMonthsJalali(curr, step))
+    if (effectiveStartDay === 1) {
+        const curr = parseDateStr(referenceDateStr)
+        const nextMonthDate = ops.startOfMonth(ops.addMonths(curr, step))
         return format(nextMonthDate, 'yyyy-MM-dd')
     }
 
-    const nextMonthDate = startOfMonth(addMonths(curr, step))
+    const { start } = getMonthRange(referenceDateStr, {
+        calendar,
+        monthStartDay: effectiveStartDay,
+    })
+    const startDate = parseDateStr(start)
+    const nextMonthDate = ops.setDate(
+        ops.startOfMonth(ops.addMonths(startDate, step)),
+        effectiveStartDay,
+    )
     return format(nextMonthDate, 'yyyy-MM-dd')
 }
 
-function formatWeekHeader(
-    dateStr: string,
+function formatDateRangeHeader(
+    startDate: Date,
+    endDate: Date,
     calendar: CalendarSystem,
     locale: string,
-    firstDayOfWeek: FirstDayOfWeek,
 ): string {
-    const { startDate, endDate } = getWeekRange(
-        dateStr,
-        firstDayOfWeek,
-        calendar,
-    )
-
     if (calendar === 'jalali') {
         const sMonth = formatJalali(startDate, 'MMMM', { locale: enUS })
         const eMonth = formatJalali(endDate, 'MMMM', { locale: enUS })
@@ -260,9 +341,12 @@ function formatWeekHeader(
 export function formatHeaderDate(
     dateStr: string,
     viewMode: 'day' | 'week' | 'month',
-    calendar: CalendarSystem,
     locale: string,
-    firstDayOfWeek: FirstDayOfWeek = 'auto',
+    {
+        calendar = 'gregorian',
+        firstDayOfWeek = 'auto',
+        monthStartDay = 1,
+    }: CalendarOptions = {},
 ): string {
     if (!dateStr) return ''
 
@@ -291,10 +375,29 @@ export function formatHeaderDate(
     }
 
     if (viewMode === 'week') {
-        return formatWeekHeader(dateStr, calendar, locale, firstDayOfWeek)
+        const { startDate, endDate } = getWeekRange(
+            dateStr,
+            firstDayOfWeek,
+            calendar,
+        )
+        return formatDateRangeHeader(startDate, endDate, calendar, locale)
     }
 
     // viewMode === 'month'
+    const effectiveStartDay = normalizeMonthStartDay(monthStartDay)
+    if (effectiveStartDay > 1) {
+        const { start, end } = getMonthRange(dateStr, {
+            calendar,
+            monthStartDay: effectiveStartDay,
+        })
+        return formatDateRangeHeader(
+            parseDateStr(start),
+            parseDateStr(end),
+            calendar,
+            locale,
+        )
+    }
+
     if (calendar === 'jalali') {
         return formatJalali(date, 'MMMM yyyy', { locale: enUS })
     }
