@@ -1,4 +1,4 @@
-import { execSync } from 'child_process'
+import { execFileSync } from 'child_process'
 import fs from 'fs'
 import path from 'path'
 
@@ -12,19 +12,20 @@ interface PullRequest {
     labels: GitHubLabel[]
 }
 
-// Helper to run shell commands
-function runCmd(cmd: string): string | null {
+// Helper to run git commands without invoking a shell
+function runGit(args: string[]): string | null {
     try {
-        return execSync(cmd, { encoding: 'utf8' }).trim()
-    } catch (error: any) {
-        console.error(`Command failed: ${cmd}`, error.message)
+        return execFileSync('git', args, { encoding: 'utf8' }).trim()
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error)
+        console.error(`Command failed: git ${args.join(' ')}`, message)
         return null
     }
 }
 
 // Helper to extract repo owner and name from remote URL (useful for local testing)
 function getRepoFromGit(): string | null {
-    const remotes = runCmd('git remote -v')
+    const remotes = runGit(['remote', '-v'])
     if (!remotes) return null
     // Matches git@github.com:owner/repo.git or https://github.com/owner/repo.git
     const match = remotes.match(/github\.com[:/]([^/]+)\/([^.\s]+)/)
@@ -65,14 +66,20 @@ async function main(): Promise<void> {
     console.log(`Repository: ${owner}/${repo}`)
 
     // Find the previous tag
-    let prevTag = runCmd(`git describe --tags --abbrev=0 ${currentTag}~1`)
+    let prevTag = runGit([
+        'describe',
+        '--tags',
+        '--abbrev=0',
+        `${currentTag}~1`,
+    ])
     if (!prevTag) {
         console.log(
             'No previous tag found using git describe. Finding via tag list...',
         )
         const tagsList =
-            runCmd(`git tag --sort=-v:refname`)?.split('\n')?.filter(Boolean) ||
-            []
+            runGit(['tag', '--sort=-v:refname'])
+                ?.split('\n')
+                ?.filter(Boolean) || []
         const currentIndex = tagsList.indexOf(currentTag)
         if (currentIndex !== -1 && currentIndex + 1 < tagsList.length) {
             prevTag = tagsList[currentIndex + 1]
@@ -83,7 +90,7 @@ async function main(): Promise<void> {
 
     // Get list of commit messages
     const range = prevTag ? `${prevTag}..${currentTag}` : currentTag
-    const commits = runCmd(`git log ${range} --oneline`)
+    const commits = runGit(['log', range, '--oneline'])
     if (!commits) {
         console.log('No commits found in the range.')
         writeChangelog(newVersionCode, [])
@@ -144,8 +151,10 @@ async function main(): Promise<void> {
 
             const data = (await response.json()) as PullRequest
             prDetails.push(data)
-        } catch (error: any) {
-            console.error(`Error fetching PR #${prNumber}:`, error.message)
+        } catch (error: unknown) {
+            const message =
+                error instanceof Error ? error.message : String(error)
+            console.error(`Error fetching PR #${prNumber}:`, message)
         }
     }
 
@@ -175,7 +184,8 @@ async function main(): Promise<void> {
     const changelogLines = filteredPrs.map((pr) => {
         const isBug = pr.labels.some((l) => l.name.toLowerCase() === 'bug')
         const prefix = isBug ? 'Fix: ' : 'New: '
-        return `- ${prefix}${pr.title} (#${pr.number})`
+        const sanitizedTitle = pr.title.replace(/[\r\n]+/g, ' ').trim()
+        return `- ${prefix}${sanitizedTitle} (#${pr.number})`
     })
 
     writeChangelog(newVersionCode, changelogLines)
