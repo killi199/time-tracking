@@ -14,7 +14,6 @@ jobs:
         outputs:
             new_version: ${{ steps.bump.outputs.new_version }}
             new_version_code: ${{ steps.bump.outputs.new_version_code }}
-            commit_hash: ${{ steps.auto_commit.outputs.commit_hash || github.sha }}
         steps:
             - name: Checkout code
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,7 +79,7 @@ jobs:
             - name: Checkout code
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  ref: ${{ needs.prepare.outputs.commit_hash }}
+                  ref: ${{ github.ref }}
 
             - name: Setup Environment and Install Dependencies
               uses: ./.github/actions/setup-environment
@@ -121,11 +120,6 @@ jobs:
         permissions:
             contents: write
         steps:
-            - name: Checkout code
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  ref: ${{ needs.prepare.outputs.commit_hash }}
-
             - name: Download all APKs
               uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
