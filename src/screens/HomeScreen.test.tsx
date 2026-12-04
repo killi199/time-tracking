@@ -539,19 +539,25 @@ describe('HomeScreen', () => {
             <HomeScreen viewMode="day" />,
         )
         expect(screen.getByTestId('next-date-btn')).toBeDisabled()
-        expect(screen.getByText('home.backToNow')).toBeDisabled()
+        expect(
+            screen.getByRole('button', { name: 'home.backToNow' }),
+        ).toBeDisabled()
         await unmount()
 
         const { unmount: unmountWeek } = await renderWithProvider(
             <HomeScreen viewMode="week" />,
         )
         expect(screen.getByTestId('next-date-btn')).toBeDisabled()
-        expect(screen.getByText('home.backToNow')).toBeDisabled()
+        expect(
+            screen.getByRole('button', { name: 'home.backToNow' }),
+        ).toBeDisabled()
         await unmountWeek()
 
         await renderWithProvider(<HomeScreen viewMode="month" />)
         expect(screen.getByTestId('next-date-btn')).toBeDisabled()
-        expect(screen.getByText('home.backToNow')).toBeDisabled()
+        expect(
+            screen.getByRole('button', { name: 'home.backToNow' }),
+        ).toBeDisabled()
     })
 
     it('passes maximumDate to date pickers and clamps future dates if emitted', async () => {
@@ -628,7 +634,9 @@ describe('HomeScreen', () => {
 
         // Now next-date-btn and backToNow should be enabled
         expect(screen.getByTestId('next-date-btn')).toBeEnabled()
-        expect(screen.getByText('home.backToNow')).toBeEnabled()
+        expect(
+            screen.getByRole('button', { name: 'home.backToNow' }),
+        ).toBeEnabled()
 
         // Pick 1 month ago (targetMonth > currentMonth -> direction right)
         const oneMonthAgo = new Date()
@@ -647,7 +655,9 @@ describe('HomeScreen', () => {
 
         // Go to today from past month
         await user.press(screen.getByTestId('prev-date-btn'))
-        expect(screen.getByText('home.backToNow')).toBeEnabled()
+        expect(
+            screen.getByRole('button', { name: 'home.backToNow' }),
+        ).toBeEnabled()
         await user.press(screen.getByText('home.backToNow'))
         expect(screen.getByTestId('next-date-btn')).toBeDisabled()
 
@@ -731,7 +741,9 @@ describe('HomeScreen', () => {
 
         // Now next-date-btn and backToNow should be enabled
         expect(screen.getByTestId('next-date-btn')).toBeEnabled()
-        expect(screen.getByText('home.backToNow')).toBeEnabled()
+        expect(
+            screen.getByRole('button', { name: 'home.backToNow' }),
+        ).toBeEnabled()
 
         // Pick 1 day ago (targetDate > currentDate -> direction right)
         const oneDayAgo = new Date()
@@ -741,7 +753,9 @@ describe('HomeScreen', () => {
         await user.press(screen.getByTestId('confirm-date'))
 
         // Go to today from past day
-        expect(screen.getByText('home.backToNow')).toBeEnabled()
+        expect(
+            screen.getByRole('button', { name: 'home.backToNow' }),
+        ).toBeEnabled()
         await user.press(screen.getByText('home.backToNow'))
         expect(screen.getByTestId('next-date-btn')).toBeDisabled()
 
@@ -844,7 +858,9 @@ describe('HomeScreen', () => {
             await user.press(screen.getByTestId('confirm-date'))
 
             expect(screen.getByTestId('next-date-btn')).toBeEnabled()
-            expect(screen.getByText('home.backToNow')).toBeEnabled()
+            expect(
+                screen.getByRole('button', { name: 'home.backToNow' }),
+            ).toBeEnabled()
 
             // Pick 1 week ago (targetWeekStart > currentWeekStart -> direction right)
             const oneWeekAgo = new Date()
@@ -854,7 +870,9 @@ describe('HomeScreen', () => {
             await user.press(screen.getByTestId('confirm-date'))
 
             // Go to today from past week
-            expect(screen.getByText('home.backToNow')).toBeEnabled()
+            expect(
+                screen.getByRole('button', { name: 'home.backToNow' }),
+            ).toBeEnabled()
             await user.press(screen.getByText('home.backToNow'))
             expect(screen.getByTestId('next-date-btn')).toBeDisabled()
 
