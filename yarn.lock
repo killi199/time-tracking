@@ -2385,9 +2385,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@maplibre/maplibre-react-native@npm:11.5.1":
-  version: 11.5.1
-  resolution: "@maplibre/maplibre-react-native@npm:11.5.1"
+"@maplibre/maplibre-react-native@npm:11.5.2":
+  version: 11.5.2
+  resolution: "@maplibre/maplibre-react-native@npm:11.5.2"
   dependencies:
     "@maplibre/maplibre-gl-style-spec": "npm:26.4.4"
     "@turf/distance": "npm:^7.4.0"
@@ -2407,7 +2407,7 @@ __metadata:
       optional: true
     expo:
       optional: true
-  checksum: 10c0/cee69c2f067469bbed8fd59b62c784256b6743db2a301d9709412e06492445188c770219c6dd7b4403e19eb6dcf75c6c05f50fea3b64cd1e8e3bdcbd2c926d0f
+  checksum: 10c0/443650adbe4d0d8760f944be59e87c726997add04a34801a0ad113ad137598d8fd8088ffa50005b602b9f910f29afe44798510a01e0b9925f641fa5adc684b5f
   languageName: node
   linkType: hard
 
@@ -11968,7 +11968,7 @@ __metadata:
     "@eslint/js": "npm:9.39.2"
     "@expo/ui": "npm:~58.1.0"
     "@jest/globals": "npm:~30.5.2"
-    "@maplibre/maplibre-react-native": "npm:11.5.1"
+    "@maplibre/maplibre-react-native": "npm:11.5.2"
     "@react-native-community/slider": "npm:5.2.1"
     "@react-native-vector-icons/material-design-icons": "npm:^14.0.0"
     "@react-native/jest-preset": "npm:0.88.1"
