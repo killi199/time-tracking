@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react-native'
 import { describe, it, expect, beforeEach, jest } from '@jest/globals'
 import HomeScreen from './HomeScreen'
-import { useNavigation } from 'expo-router'
+import { useFocusEffect, useNavigation } from 'expo-router'
 import { addEvent, updateEvent, deleteEvent, getSetting } from '../db/database'
 import { AppState } from 'react-native'
 import { PaperProvider } from 'react-native-paper'
@@ -932,4 +932,51 @@ describe('HomeScreen', () => {
             await unmount()
         }),
     )
+
+    it('dismisses open dialogs when the tab loses focus', async () => {
+        let focusCallback: Parameters<typeof useFocusEffect>[0] | undefined
+        jest.mocked(useFocusEffect).mockImplementation((cb) => {
+            focusCallback = cb
+        })
+
+        const user = userEvent.setup()
+        await renderWithProvider(<HomeScreen viewMode="day" />)
+
+        let focusCleanup: (() => void) | undefined
+        await act(() => {
+            const result = focusCallback?.()
+            if (typeof result === 'function') {
+                focusCleanup = result
+            }
+        })
+
+        // Open edit dialog, then simulate tab blur
+        await user.press(screen.getByTestId('edit-day'))
+        expect(screen.getByText('addEntry.editTitle')).toBeOnTheScreen()
+
+        expect(focusCleanup).toEqual(expect.any(Function))
+        await act(() => {
+            focusCleanup?.()
+        })
+
+        await waitFor(() => {
+            expect(
+                screen.queryByText('addEntry.editTitle'),
+            ).not.toBeOnTheScreen()
+        })
+
+        // Open delete dialog, then simulate tab blur
+        await user.press(screen.getByTestId('delete-day'))
+        expect(screen.getByText('home.deleteEventTitle')).toBeOnTheScreen()
+
+        await act(() => {
+            focusCleanup?.()
+        })
+
+        await waitFor(() => {
+            expect(
+                screen.queryByText('home.deleteEventTitle'),
+            ).not.toBeOnTheScreen()
+        })
+    })
 })

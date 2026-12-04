@@ -94,6 +94,7 @@ export default function HomeScreen({
         useState(false)
     const [deleteDialogVisible, setDeleteDialogVisible] = useState(false)
     const [itemToDelete, setItemToDelete] = useState<TimeEvent | null>(null)
+    const [datePickerVisible, setDatePickerVisible] = useState(false)
 
     const theme = useTheme()
     const { t, i18n } = useTranslation()
@@ -169,10 +170,38 @@ export default function HomeScreen({
     }, [calendarSystem, currentDate, firstDayOfWeek, viewMode])
 
     const navigation = useNavigation()
+    const activeItemCloseCallback = useRef<(() => void) | undefined>(undefined)
+
+    const closeActiveItem = () => {
+        activeItemCloseCallback.current?.()
+        activeItemCloseCallback.current = undefined
+    }
+
+    const hideDialog = () => {
+        setVisible(false)
+        setEditingEvent(null)
+        closeActiveItem()
+    }
+
+    const hideDeleteDialog = () => {
+        setDeleteDialogVisible(false)
+        setItemToDelete(null)
+        closeActiveItem()
+    }
+
+    const dismissAllDialogs = () => {
+        hideDialog()
+        hideDeleteDialog()
+        setDatePickerVisible(false)
+        setTimePickerVisible(false)
+        setCreateDatePickerVisible(false)
+    }
 
     useFocusEffect(() => {
         // Trigger a refresh when screen comes into focus
         setRefreshTrigger((prev) => prev + 1)
+
+        return dismissAllDialogs
     })
 
     const canGoForward = (() => {
@@ -250,8 +279,6 @@ export default function HomeScreen({
         firstDayOfWeek,
     )
 
-    const activeItemCloseCallback = useRef<(() => void) | undefined>(undefined)
-
     const showAddDialogRef = useRef<() => void>(() => {})
     useLayoutEffect(() => {
         showAddDialogRef.current = () => {
@@ -286,15 +313,6 @@ export default function HomeScreen({
         setVisible(true)
     }
 
-    const hideDialog = () => {
-        setVisible(false)
-        setEditingEvent(null)
-        if (activeItemCloseCallback.current) {
-            activeItemCloseCallback.current()
-            activeItemCloseCallback.current = undefined
-        }
-    }
-
     const handleConfirm = () => {
         const timeRegex = /^([0-1]?\d|2[0-3]):[0-5]\d$/
         if (!timeRegex.test(dialogTime)) {
@@ -321,10 +339,6 @@ export default function HomeScreen({
 
         setRefreshTrigger((prev) => prev + 1)
         hideDialog()
-        if (activeItemCloseCallback.current) {
-            activeItemCloseCallback.current()
-            activeItemCloseCallback.current = undefined
-        }
     }
 
     const onDismissTimePicker = () => {
@@ -367,21 +381,7 @@ export default function HomeScreen({
         if (!itemToDelete) return
         deleteEvent(itemToDelete.id)
         setRefreshTrigger((prev) => prev + 1)
-        setDeleteDialogVisible(false)
-        setItemToDelete(null)
-        if (activeItemCloseCallback.current) {
-            activeItemCloseCallback.current()
-            activeItemCloseCallback.current = undefined
-        }
-    }
-
-    const cancelDelete = () => {
-        setDeleteDialogVisible(false)
-        setItemToDelete(null)
-        if (activeItemCloseCallback.current) {
-            activeItemCloseCallback.current()
-            activeItemCloseCallback.current = undefined
-        }
+        hideDeleteDialog()
     }
 
     const handleAddEvent = () => {
@@ -390,9 +390,6 @@ export default function HomeScreen({
         addEvent(currentDate, timeString, null)
         setRefreshTrigger((prev) => prev + 1)
     }
-
-    // Date Picker State
-    const [datePickerVisible, setDatePickerVisible] = useState(false)
 
     const onDismissDatePicker = () => {
         setDatePickerVisible(false)
@@ -728,7 +725,10 @@ export default function HomeScreen({
                     </Dialog.Actions>
                 </Dialog>
 
-                <Dialog visible={deleteDialogVisible} onDismiss={cancelDelete}>
+                <Dialog
+                    visible={deleteDialogVisible}
+                    onDismiss={hideDeleteDialog}
+                >
                     <Dialog.Title>{t('home.deleteEventTitle')}</Dialog.Title>
                     <Dialog.Content>
                         <Text variant="bodyMedium">
@@ -736,7 +736,7 @@ export default function HomeScreen({
                         </Text>
                     </Dialog.Content>
                     <Dialog.Actions>
-                        <Button onPress={cancelDelete}>
+                        <Button onPress={hideDeleteDialog}>
                             {t('common.cancel')}
                         </Button>
                         <Button
