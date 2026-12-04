@@ -1,215 +1,140 @@
 import type React from 'react'
 import { describe, it, expect, jest, beforeEach } from '@jest/globals'
-import {
-    render,
-    screen,
-    userEvent,
-    within,
-} from '@testing-library/react-native'
-import { PaperProvider } from 'react-native-paper'
-import { useNavigation } from 'expo-router'
-import { DrawerActions } from 'expo-router/react-navigation'
+import { render, screen, within } from '@testing-library/react-native'
+import { MD3LightTheme, MD3DarkTheme, PaperProvider } from 'react-native-paper'
 import TabsLayout from './_layout'
 
-interface MockTabBarProps {
-    navigateToTab: (routeKey: string) => void
-    state: {
-        index: number
-        routes: Array<{ key: string; name: string }>
+interface MockNativeTabsProps {
+    backgroundColor?: string
+    indicatorColor?: string
+    iconColor?: { default?: string; selected?: string }
+    labelStyle?: {
+        default?: { color?: string }
+        selected?: { color?: string }
     }
-    descriptors: Record<string, { options: Record<string, unknown> }>
-    insets: { top: number; bottom: number; left: number; right: number }
-}
-
-interface MockTabsProps {
-    tabBar?: (props: MockTabBarProps) => React.ReactElement<{
-        onTabPress: (event: { route: { key: string; name: string } }) => void
-        renderIcon: (props: {
-            route: { name: string }
-            color: string
-        }) => React.ReactElement<{ source: string; color: string }>
-        getLabelText: (props: {
-            route: { key: string; name: string }
-        }) => string
-    }>
-    screenOptions?: {
-        headerLeft?: () => React.ReactNode
-        headerStyle?: { backgroundColor?: string }
-        headerTintColor?: string
-    }
+    rippleColor?: string
+    backBehavior?: string
+    tabBarRespectsIMEInsets?: boolean
     children?: React.ReactNode
 }
 
-interface MockTabScreenProps {
+interface MockTriggerProps {
     name: string
-    options?: {
-        title?: string
-    }
+    children?: React.ReactNode
 }
 
-const mockNavigateToTab = jest.fn()
-let capturedTabBarProps:
-    | React.ReactElement<{
-          onTabPress: (event: { route: { key: string; name: string } }) => void
-          renderIcon: (props: {
-              route: { name: string }
-              color: string
-          }) => React.ReactElement<{ source: string; color: string }>
-          getLabelText: (props: {
-              route: { key: string; name: string }
-          }) => string
-      }>
-    | undefined
+interface MockIconProps {
+    src?: React.ReactNode
+}
 
-jest.mock('expo-router', () => {
+interface MockVectorIconProps {
+    family: unknown
+    name: string
+}
+
+interface MockLabelProps {
+    children?: React.ReactNode
+}
+
+let capturedNativeTabsProps: MockNativeTabsProps | undefined
+
+jest.mock('expo-router/native-tabs', () => {
     const { View, Text } =
         jest.requireActual<typeof import('react-native')>('react-native')
-    const MockTabs = Object.assign(
-        ({ tabBar, screenOptions, children }: MockTabsProps) => {
-            const mockTabBarProps: MockTabBarProps = {
-                navigateToTab: mockNavigateToTab,
-                state: {
-                    index: 0,
-                    routes: [
-                        { key: 'key-index', name: 'index' },
-                        { key: 'key-week', name: 'week' },
-                        { key: 'key-month', name: 'month' },
-                        { key: 'key-custom-label', name: 'custom' },
-                        { key: 'key-no-title', name: 'fallback' },
-                    ],
-                },
-                descriptors: {
-                    'key-index': { options: { title: 'Day' } },
-                    'key-week': { options: { title: 'Week' } },
-                    'key-month': { options: { title: 'Month' } },
-                    'key-custom-label': {
-                        options: { tabBarLabel: 'Custom Label' },
-                    },
-                    'key-no-title': { options: {} },
-                },
-                insets: { top: 0, bottom: 0, left: 0, right: 0 },
-            }
 
-            const tabBarElement = tabBar?.(mockTabBarProps)
-            capturedTabBarProps = tabBarElement
-
-            return (
-                <View testID="mock-tabs">
-                    <View testID="mock-header-left">
-                        {screenOptions?.headerLeft?.()}
-                    </View>
-                    <View testID="mock-tab-bar">{tabBarElement}</View>
-                    {children}
-                </View>
-            )
-        },
+    const MockTrigger = Object.assign(
+        ({ name, children }: MockTriggerProps) => (
+            <View testID={`mock-trigger-${name}`}>{children}</View>
+        ),
         {
-            Screen: ({ name }: MockTabScreenProps) => (
-                <Text testID={`mock-tab-screen-${name}`}>{name}</Text>
+            Icon: ({ src }: MockIconProps) => (
+                <View testID="mock-icon">{src}</View>
+            ),
+            VectorIcon: ({ name }: MockVectorIconProps) => (
+                <Text testID={`mock-icon-${name}`}>{name}</Text>
+            ),
+            Label: ({ children }: MockLabelProps) => (
+                <Text testID="mock-label">{children}</Text>
             ),
         },
     )
 
+    const MockNativeTabs = Object.assign(
+        (props: MockNativeTabsProps) => {
+            capturedNativeTabsProps = props
+            return <View testID="mock-native-tabs">{props.children}</View>
+        },
+        {
+            Trigger: MockTrigger,
+        },
+    )
+
     return {
-        Tabs: MockTabs,
-        useNavigation: jest.fn(),
+        NativeTabs: MockNativeTabs,
     }
 })
 
-jest.mock('expo-router/react-navigation', () => ({
-    DrawerActions: {
-        openDrawer: jest.fn().mockReturnValue({ type: 'OPEN_DRAWER' }),
-    },
-}))
-
 describe('TabsLayout', () => {
-    const mockDispatch = jest.fn()
-
     beforeEach(() => {
         jest.clearAllMocks()
-        jest.mocked(useNavigation).mockReturnValue({
-            dispatch: mockDispatch,
-        })
+        capturedNativeTabsProps = undefined
     })
 
-    it('renders tabs with screens, tab items, and handles header menu press', async () => {
-        const user = userEvent.setup()
+    it('renders NativeTabs with day, week, and month triggers and vector icons', async () => {
         await render(
-            <PaperProvider>
+            <PaperProvider theme={MD3LightTheme}>
                 <TabsLayout />
             </PaperProvider>,
         )
 
-        expect(screen.getByTestId('mock-tabs')).toBeVisible()
-        expect(screen.getByTestId('mock-tab-screen-index')).toBeVisible()
-        expect(screen.getByTestId('mock-tab-screen-week')).toBeVisible()
-        expect(screen.getByTestId('mock-tab-screen-month')).toBeVisible()
+        expect(screen.getByTestId('mock-native-tabs')).toBeVisible()
 
-        // Labels rendered via getLabelText
-        expect(screen.getAllByText('Day')[0]).toBeOnTheScreen()
-        expect(screen.getAllByText('Week')[0]).toBeOnTheScreen()
-        expect(screen.getAllByText('Month')[0]).toBeOnTheScreen()
-        expect(screen.getAllByText('Custom Label')[0]).toBeOnTheScreen()
-        expect(screen.getAllByText('fallback')[0]).toBeOnTheScreen()
+        const dayTrigger = screen.getByTestId('mock-trigger-(day)')
+        expect(
+            within(dayTrigger).getByTestId('mock-icon-calendar-today'),
+        ).toBeVisible()
+        expect(within(dayTrigger).getByText('home.day')).toBeVisible()
 
-        // Pressing menu icon triggers openDrawer action
-        const headerLeft = screen.getByTestId('mock-header-left')
-        const menuButton = within(headerLeft).getByRole('button')
-        await user.press(menuButton)
-        expect(DrawerActions.openDrawer).toHaveBeenCalled()
-        expect(mockDispatch).toHaveBeenCalledWith({ type: 'OPEN_DRAWER' })
+        const weekTrigger = screen.getByTestId('mock-trigger-week')
+        expect(
+            within(weekTrigger).getByTestId('mock-icon-calendar-week'),
+        ).toBeVisible()
+        expect(within(weekTrigger).getByText('home.week')).toBeVisible()
 
-        // Validate captured tabBar props: onTabPress, renderIcon, getLabelText
-        expect(capturedTabBarProps).not.toBeNull()
-        capturedTabBarProps?.props.onTabPress({
-            route: { key: 'key-week', name: 'week' },
+        const monthTrigger = screen.getByTestId('mock-trigger-month')
+        expect(
+            within(monthTrigger).getByTestId('mock-icon-calendar-month'),
+        ).toBeVisible()
+        expect(within(monthTrigger).getByText('home.month')).toBeVisible()
+
+        expect(capturedNativeTabsProps?.backBehavior).toBe('initialRoute')
+        expect(capturedNativeTabsProps?.tabBarRespectsIMEInsets).toBe(false)
+    })
+
+    it.each([
+        ['light', MD3LightTheme],
+        ['dark', MD3DarkTheme],
+    ])('maps %s theme MD3 tokens to NativeTabs', async (_mode, theme) => {
+        await render(
+            <PaperProvider theme={theme}>
+                <TabsLayout />
+            </PaperProvider>,
+        )
+
+        expect(capturedNativeTabsProps?.backgroundColor).toBe(
+            theme.colors.elevation.level2,
+        )
+        expect(capturedNativeTabsProps?.indicatorColor).toBe(
+            theme.colors.secondaryContainer,
+        )
+        expect(capturedNativeTabsProps?.iconColor).toEqual({
+            default: theme.colors.onSurfaceVariant,
+            selected: theme.colors.onSecondaryContainer,
         })
-        expect(mockNavigateToTab).toHaveBeenCalledWith('key-week')
-
-        // Validate renderIcon returns correct icon for each route
-        expect(
-            capturedTabBarProps?.props.renderIcon({
-                route: { name: 'index' },
-                color: '#000000',
-            }).props.source,
-        ).toBe('calendar-today')
-
-        expect(
-            capturedTabBarProps?.props.renderIcon({
-                route: { name: 'week' },
-                color: '#000000',
-            }).props.source,
-        ).toBe('calendar-week')
-
-        expect(
-            capturedTabBarProps?.props.renderIcon({
-                route: { name: 'month' },
-                color: '#000000',
-            }).props.source,
-        ).toBe('calendar-month')
-
-        expect(
-            capturedTabBarProps?.props.renderIcon({
-                route: { name: 'other' },
-                color: '#000000',
-            }).props.source,
-        ).toBe('help')
-
-        // Validate getLabelText branches
-        expect(
-            capturedTabBarProps?.props.getLabelText({
-                route: { key: 'key-custom-label', name: 'custom' },
-            }),
-        ).toBe('Custom Label')
-        expect(
-            capturedTabBarProps?.props.getLabelText({
-                route: { key: 'key-index', name: 'index' },
-            }),
-        ).toBe('Day')
-        expect(
-            capturedTabBarProps?.props.getLabelText({
-                route: { key: 'key-no-title', name: 'fallback' },
-            }),
-        ).toBe('fallback')
+        expect(capturedNativeTabsProps?.labelStyle).toEqual({
+            default: { color: theme.colors.onSurfaceVariant },
+            selected: { color: theme.colors.onSurface },
+        })
+        expect(capturedNativeTabsProps?.rippleColor).toBe(theme.colors.primary)
     })
 })
