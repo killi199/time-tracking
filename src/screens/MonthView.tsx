@@ -16,7 +16,6 @@ import { sumDailyTargets } from '../utils/workHours'
 import {
     getMonthRange,
     getActiveCalendarSystem,
-    useSavedMonthStartDay,
     formatHeaderDate,
     CalendarSystem,
 } from '../utils/calendar'
@@ -37,7 +36,7 @@ interface MonthViewProps {
     onDeleteEvent: (event: TimeEvent, close?: () => void) => void
     refreshTrigger: number
     calendar?: CalendarSystem
-    monthStartDay?: number
+    monthStartDay: number
 }
 
 function calculateMetrics(currentEvents: TimeEvent[], cutoffDate: string) {
@@ -179,17 +178,15 @@ export default function MonthView({
 
     const theme = useTheme()
     const { t, i18n } = useTranslation()
-    const savedMonthStartDay = useSavedMonthStartDay()
 
     const activeCalendar = calendar ?? getActiveCalendarSystem()
-    const activeMonthStartDay = monthStartDay ?? savedMonthStartDay
     const dateStr =
         month.includes('-') && month.split('-').length === 2
             ? `${month}-01`
             : month
     const { start, end } = getMonthRange(dateStr, {
         calendar: activeCalendar,
-        monthStartDay: activeMonthStartDay,
+        monthStartDay,
     })
     const loadedEvents = getEventsRange(start, end)
     const events = processEvents(loadedEvents)

@@ -59,6 +59,7 @@ describe('MonthView', () => {
         await renderWithProvider(
             <MonthView
                 month={mockMonth}
+                monthStartDay={1}
                 onEditEvent={jest.fn()}
                 onDeleteEvent={jest.fn()}
                 refreshTrigger={0}
@@ -99,6 +100,7 @@ describe('MonthView', () => {
         await renderWithProvider(
             <MonthView
                 month={mockMonth}
+                monthStartDay={1}
                 onEditEvent={jest.fn()}
                 onDeleteEvent={jest.fn()}
                 refreshTrigger={0}
@@ -129,6 +131,7 @@ describe('MonthView', () => {
         await renderWithProvider(
             <MonthView
                 month={mockMonth}
+                monthStartDay={1}
                 onEditEvent={jest.fn()}
                 onDeleteEvent={jest.fn()}
                 refreshTrigger={0}
@@ -155,6 +158,7 @@ describe('MonthView', () => {
             <MonthView
                 month="2026-11-11"
                 calendar="jalali"
+                monthStartDay={1}
                 onEditEvent={jest.fn()}
                 onDeleteEvent={jest.fn()}
                 refreshTrigger={0}
@@ -192,6 +196,7 @@ describe('MonthView', () => {
         const { toJSON } = await render(
             <MonthView
                 month={mockMonth}
+                monthStartDay={1}
                 onEditEvent={jest.fn()}
                 onDeleteEvent={jest.fn()}
                 refreshTrigger={-1}
