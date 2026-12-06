@@ -184,7 +184,10 @@ export default function WeekView({
 
     const activeCalendar = calendar ?? getActiveCalendarSystem()
     const activeFirstDay = firstDayOfWeek ?? getSavedFirstDayOfWeek()
-    const { start, end } = getWeekRange(date, activeFirstDay, activeCalendar)
+    const { start, end } = getWeekRange(date, {
+        firstDayOfWeek: activeFirstDay,
+        calendar: activeCalendar,
+    })
     const loadedEvents = getEventsRange(start, end)
     const events = processEvents(loadedEvents)
     const { weekWorked, weekBalance, overallBalance } = calculateMetrics(
@@ -218,12 +221,9 @@ export default function WeekView({
             <View>
                 {item.showDateHeader ? (
                     <List.Subheader>
-                        {formatHeaderDate(
-                            item.date,
-                            'day',
-                            activeCalendar,
-                            i18n.language,
-                        )}
+                        {formatHeaderDate(item.date, 'day', i18n.language, {
+                            calendar: activeCalendar,
+                        })}
                     </List.Subheader>
                 ) : null}
                 <EventListItem

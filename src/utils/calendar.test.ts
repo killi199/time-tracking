@@ -13,9 +13,11 @@ import {
     getActiveCalendarSystem,
     getSavedCalendarSystem,
     getSavedFirstDayOfWeek,
+    getSavedMonthStartDay,
     useActiveCalendarSystem,
     useSavedCalendarSystem,
     useSavedFirstDayOfWeek,
+    useSavedMonthStartDay,
     resolveCalendarSystem,
     resolveFirstDayOfWeek,
     getWeekRange,
@@ -215,20 +217,29 @@ describe('calendar utility', () => {
     describe('getWeekRange', () => {
         it('calculates week range with Monday as start', () => {
             // 2026-11-11 is a Wednesday
-            const range = getWeekRange('2026-11-11', 'monday', 'gregorian')
+            const range = getWeekRange('2026-11-11', {
+                firstDayOfWeek: 'monday',
+                calendar: 'gregorian',
+            })
             expect(range.start).toBe('2026-11-09') // Monday
             expect(range.end).toBe('2026-11-15') // Sunday
         })
 
         it('calculates week range with Saturday as start', () => {
             // 2026-11-11 is a Wednesday
-            const range = getWeekRange('2026-11-11', 'saturday', 'gregorian')
+            const range = getWeekRange('2026-11-11', {
+                firstDayOfWeek: 'saturday',
+                calendar: 'gregorian',
+            })
             expect(range.start).toBe('2026-11-07') // Saturday
             expect(range.end).toBe('2026-11-13') // Friday
         })
 
         it('calculates week range with Sunday as start', () => {
-            const range = getWeekRange('2026-11-11', 'sunday', 'gregorian')
+            const range = getWeekRange('2026-11-11', {
+                firstDayOfWeek: 'sunday',
+                calendar: 'gregorian',
+            })
             expect(range.start).toBe('2026-11-08') // Sunday
             expect(range.end).toBe('2026-11-14') // Saturday
         })
@@ -243,7 +254,9 @@ describe('calendar utility', () => {
 
     describe('getMonthRange', () => {
         it('returns Gregorian month range for gregorian calendar', () => {
-            const range = getMonthRange('2026-11-15', 'gregorian')
+            const range = getMonthRange('2026-11-15', {
+                calendar: 'gregorian',
+            })
             expect(range.start).toBe('2026-11-01')
             expect(range.end).toBe('2026-11-30')
             expect(range.monthIdentifier).toBe('2026-11')
@@ -251,7 +264,7 @@ describe('calendar utility', () => {
 
         it('returns Jalali month range for jalali calendar', () => {
             // 2026-11-11 is 1405-08-20 (Aban 1405: 1405-08-01 to 1405-08-30)
-            const range = getMonthRange('2026-11-11', 'jalali')
+            const range = getMonthRange('2026-11-11', { calendar: 'jalali' })
             expect(range.start).toBe('2026-10-23')
             expect(range.end).toBe('2026-11-21')
             expect(range.monthIdentifier).toBe('1405-08')
@@ -260,104 +273,249 @@ describe('calendar utility', () => {
 
     describe('stepMonth', () => {
         it('steps Gregorian months forward and backward', () => {
-            expect(stepMonth('2026-11-15', 1, 'gregorian')).toBe('2026-12-01')
-            expect(stepMonth('2026-11-15', -1, 'gregorian')).toBe('2026-10-01')
-            expect(stepMonth('2026-12-15', 1, 'gregorian')).toBe('2027-01-01')
+            expect(stepMonth('2026-11-15', 1, { calendar: 'gregorian' })).toBe(
+                '2026-12-01',
+            )
+            expect(stepMonth('2026-11-15', -1, { calendar: 'gregorian' })).toBe(
+                '2026-10-01',
+            )
+            expect(stepMonth('2026-12-15', 1, { calendar: 'gregorian' })).toBe(
+                '2027-01-01',
+            )
         })
 
         it('steps Jalali months forward and backward across years', () => {
             // 2026-11-11 is Aban 1405 (month 8)
             // Next month is Azar 1405 (month 9) -> 1405-09-01 is 2026-11-22
-            expect(stepMonth('2026-11-11', 1, 'jalali')).toBe('2026-11-22')
+            expect(stepMonth('2026-11-11', 1, { calendar: 'jalali' })).toBe(
+                '2026-11-22',
+            )
 
             // Step across year boundary (+6 months from month 8 -> month 14 -> month 2 of next year 1406)
-            const steppedForward = stepMonth('2026-11-11', 6, 'jalali')
+            const steppedForward = stepMonth('2026-11-11', 6, {
+                calendar: 'jalali',
+            })
             expect(steppedForward).toBe('2027-04-21') // 1406-02-01
 
             // Step backward across year boundary (-10 months from month 8 -> Dey of previous year 1404)
-            const steppedBackward = stepMonth('2026-11-11', -10, 'jalali')
+            const steppedBackward = stepMonth('2026-11-11', -10, {
+                calendar: 'jalali',
+            })
             expect(steppedBackward).toBe('2025-12-22') // 1404-10-01
         })
     })
 
     describe('formatHeaderDate', () => {
         it('returns empty string if dateStr is empty', () => {
-            expect(formatHeaderDate('', 'day', 'gregorian', 'en-US')).toBe('')
+            expect(
+                formatHeaderDate('', 'day', 'en-US', {
+                    calendar: 'gregorian',
+                }),
+            ).toBe('')
         })
 
         it('formats day view for gregorian and jalali', () => {
             const dateStr = '2026-11-11'
-            const gDay = formatHeaderDate(dateStr, 'day', 'gregorian', 'en-US')
+            const gDay = formatHeaderDate(dateStr, 'day', 'en-US', {
+                calendar: 'gregorian',
+            })
             expect(gDay).toContain('2026')
 
-            const jDayEn = formatHeaderDate(dateStr, 'day', 'jalali', 'en-US')
+            const jDayEn = formatHeaderDate(dateStr, 'day', 'en-US', {
+                calendar: 'jalali',
+            })
             expect(jDayEn).toContain('Wed')
             expect(jDayEn).toContain('Aban 1405')
 
-            const jDayDe = formatHeaderDate(dateStr, 'day', 'jalali', 'de-DE')
+            const jDayDe = formatHeaderDate(dateStr, 'day', 'de-DE', {
+                calendar: 'jalali',
+            })
             expect(jDayDe).toContain('Mi')
             expect(jDayDe).toContain('Aban 1405')
 
-            const jDayEs = formatHeaderDate(dateStr, 'day', 'jalali', 'es-ES')
+            const jDayEs = formatHeaderDate(dateStr, 'day', 'es-ES', {
+                calendar: 'jalali',
+            })
             expect(jDayEs).toContain('mié')
             expect(jDayEs).toContain('Aban 1405')
         })
 
         it('formats week view for gregorian and jalali (same and multi-month)', () => {
             const dateStr = '2026-11-11'
-            const gWeek = formatHeaderDate(
-                dateStr,
-                'week',
-                'gregorian',
-                'en-US',
-            )
+            const gWeek = formatHeaderDate(dateStr, 'week', 'en-US', {
+                calendar: 'gregorian',
+            })
             expect(gWeek).toContain('Nov')
 
             // Jalali month week in EN and DE
-            const jWeekEn = formatHeaderDate(
-                dateStr,
-                'week',
-                'jalali',
-                'en',
-                'saturday',
-            )
+            const jWeekEn = formatHeaderDate(dateStr, 'week', 'en', {
+                calendar: 'jalali',
+                firstDayOfWeek: 'saturday',
+            })
             expect(jWeekEn).toContain('Aban 1405')
 
-            const jWeekDe = formatHeaderDate(
-                dateStr,
-                'week',
-                'jalali',
-                'de',
-                'saturday',
-            )
+            const jWeekDe = formatHeaderDate(dateStr, 'week', 'de', {
+                calendar: 'jalali',
+                firstDayOfWeek: 'saturday',
+            })
             expect(jWeekDe).toContain('Aban 1405')
 
             // Multi-month Jalali week (around 2026-10-23, transitioning Mehr to Aban)
-            const jWeekMulti = formatHeaderDate(
-                '2026-10-23',
-                'week',
-                'jalali',
-                'en',
-                'monday',
-            )
+            const jWeekMulti = formatHeaderDate('2026-10-23', 'week', 'en', {
+                calendar: 'jalali',
+                firstDayOfWeek: 'monday',
+            })
             expect(jWeekMulti).toContain('1405')
         })
 
         it('formats month view for gregorian and jalali in en and de', () => {
             const dateStr = '2026-11-11'
-            const gMonth = formatHeaderDate(
-                dateStr,
-                'month',
-                'gregorian',
-                'en-US',
-            )
+            const gMonth = formatHeaderDate(dateStr, 'month', 'en-US', {
+                calendar: 'gregorian',
+            })
             expect(gMonth).toContain('November 2026')
 
-            const jMonthEn = formatHeaderDate(dateStr, 'month', 'jalali', 'en')
+            const jMonthEn = formatHeaderDate(dateStr, 'month', 'en', {
+                calendar: 'jalali',
+            })
             expect(jMonthEn).toBe('Aban 1405')
 
-            const jMonthDe = formatHeaderDate(dateStr, 'month', 'jalali', 'de')
+            const jMonthDe = formatHeaderDate(dateStr, 'month', 'de', {
+                calendar: 'jalali',
+            })
             expect(jMonthDe).toBe('Aban 1405')
+
+            const customGMonth = formatHeaderDate(
+                '2026-11-25',
+                'month',
+                'en-US',
+                {
+                    calendar: 'gregorian',
+                    monthStartDay: 15,
+                },
+            )
+            expect(customGMonth).toContain('Nov 15')
+            expect(customGMonth).toContain('Dec 14')
+
+            const customJMonth = formatHeaderDate('2026-11-25', 'month', 'en', {
+                calendar: 'jalali',
+                monthStartDay: 15,
+            })
+            expect(customJMonth).toBe('15 Aban - 14 Azar 1405')
+        })
+    })
+
+    describe('getSavedMonthStartDay & custom month range/step', () => {
+        it('parses valid month_start_day (1-28) and defaults to 1 otherwise', () => {
+            jest.mocked(getSetting).mockReturnValue(null)
+            expect(getSavedMonthStartDay()).toBe(1)
+
+            jest.mocked(getSetting).mockReturnValue('15')
+            expect(getSavedMonthStartDay()).toBe(15)
+
+            jest.mocked(getSetting).mockReturnValue('28')
+            expect(getSavedMonthStartDay()).toBe(28)
+
+            jest.mocked(getSetting).mockReturnValue('0')
+            expect(getSavedMonthStartDay()).toBe(1)
+
+            jest.mocked(getSetting).mockReturnValue('29')
+            expect(getSavedMonthStartDay()).toBe(1)
+
+            jest.mocked(getSetting).mockReturnValue('15abc')
+            expect(getSavedMonthStartDay()).toBe(1)
+        })
+
+        it('computes custom Gregorian month range and steps correctly', () => {
+            // On or after start day 15
+            expect(
+                getMonthRange('2026-11-25', {
+                    calendar: 'gregorian',
+                    monthStartDay: 15,
+                }),
+            ).toEqual({
+                start: '2026-11-15',
+                end: '2026-12-14',
+                monthIdentifier: '2026-11-15',
+            })
+
+            // Before start day 15 (crosses year boundary)
+            expect(
+                getMonthRange('2026-01-10', {
+                    calendar: 'gregorian',
+                    monthStartDay: 15,
+                }),
+            ).toEqual({
+                start: '2025-12-15',
+                end: '2026-01-14',
+                monthIdentifier: '2025-12-15',
+            })
+
+            // Day 28 in February
+            expect(
+                getMonthRange('2026-03-05', {
+                    calendar: 'gregorian',
+                    monthStartDay: 28,
+                }),
+            ).toEqual({
+                start: '2026-02-28',
+                end: '2026-03-27',
+                monthIdentifier: '2026-02-28',
+            })
+
+            // Invalid monthStartDay falls back to 1
+            expect(
+                getMonthRange('2026-11-25', {
+                    calendar: 'gregorian',
+                    monthStartDay: 31,
+                }),
+            ).toEqual({
+                start: '2026-11-01',
+                end: '2026-11-30',
+                monthIdentifier: '2026-11',
+            })
+
+            // stepMonth forward & backward
+            expect(
+                stepMonth('2026-11-25', 1, {
+                    calendar: 'gregorian',
+                    monthStartDay: 15,
+                }),
+            ).toBe('2026-12-15')
+            expect(
+                stepMonth('2026-01-10', -1, {
+                    calendar: 'gregorian',
+                    monthStartDay: 15,
+                }),
+            ).toBe('2025-11-15')
+        })
+
+        it('computes custom Jalali month range and steps correctly', () => {
+            // 2026-11-25 is 1405-09-04 (< 15), so range is 1405-08-15 to 1405-09-14
+            // 1405-08-15 is 2026-11-06, 1405-09-14 is 2026-12-05
+            expect(
+                getMonthRange('2026-11-25', {
+                    calendar: 'jalali',
+                    monthStartDay: 15,
+                }),
+            ).toEqual({
+                start: '2026-11-06',
+                end: '2026-12-05',
+                monthIdentifier: '2026-11-06',
+            })
+
+            expect(
+                stepMonth('2026-11-25', 1, {
+                    calendar: 'jalali',
+                    monthStartDay: 15,
+                }),
+            ).toBe('2026-12-06')
+            expect(
+                stepMonth('2026-11-25', -1, {
+                    calendar: 'jalali',
+                    monthStartDay: 15,
+                }),
+            ).toBe('2026-10-07')
         })
     })
 
@@ -366,6 +524,7 @@ describe('calendar utility', () => {
             const active = useActiveCalendarSystem()
             const saved = useSavedCalendarSystem()
             const firstDay = useSavedFirstDayOfWeek()
+            const monthStartDay = useSavedMonthStartDay()
             return React.createElement(
                 View,
                 null,
@@ -376,16 +535,23 @@ describe('calendar utility', () => {
                 ),
                 React.createElement(Text, { testID: 'saved-calendar' }, saved),
                 React.createElement(Text, { testID: 'first-day' }, firstDay),
+                React.createElement(
+                    Text,
+                    { testID: 'month-start-day' },
+                    String(monthStartDay),
+                ),
             )
         }
 
         it('reactively updates hooks when SQLite settings change', async () => {
             let calendarSetting: string | null = null
             let firstDaySetting: string | null = null
+            let monthStartSetting: string | null = null
 
             jest.mocked(getSetting).mockImplementation((key) => {
                 if (key === 'calendar_system') return calendarSetting
                 if (key === 'first_day_of_week') return firstDaySetting
+                if (key === 'month_start_day') return monthStartSetting
                 return null
             })
 
@@ -442,6 +608,16 @@ describe('calendar utility', () => {
             )
             expect(screen.getByTestId('saved-calendar')).toHaveTextContent(
                 'gregorian',
+            )
+
+            // Update month start day setting to 15
+            monthStartSetting = '15'
+            await act(() => {
+                notifySettingsListeners()
+            })
+
+            expect(screen.getByTestId('month-start-day')).toHaveTextContent(
+                '15',
             )
         })
     })

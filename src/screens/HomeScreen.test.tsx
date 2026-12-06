@@ -144,10 +144,13 @@ jest.mock('./WeekView', () => {
 jest.mock('./MonthView', () => {
     const { View, Text } =
         jest.requireActual<typeof import('react-native')>('react-native')
-    return function MockMonthView() {
+    return function MockMonthView(props: { monthStartDay?: number }) {
         return (
             <View testID="month-view">
                 <Text>MonthView Component</Text>
+                <Text testID="month-view-start-day">
+                    {String(props.monthStartDay ?? 1)}
+                </Text>
             </View>
         )
     }
@@ -330,14 +333,14 @@ describe('HomeScreen', () => {
         const todayLabel = formatHeaderDate(
             getFormattedDate(today),
             'day',
-            'gregorian',
             'en',
+            { calendar: 'gregorian' },
         )
         const yesterdayLabel = formatHeaderDate(
             getFormattedDate(yesterday),
             'day',
-            'gregorian',
             'en',
+            { calendar: 'gregorian' },
         )
 
         // Go back a day
@@ -932,4 +935,219 @@ describe('HomeScreen', () => {
             await unmount()
         }),
     )
+
+    it(
+        'passes monthStartDay to MonthView and handles custom month navigation and date picker',
+        withMockedDate(new Date('2026-11-25T12:00:00'), async () => {
+            jest.mocked(getSetting).mockImplementation((key: string) => {
+                if (key === 'calendar_system') return 'gregorian'
+                if (key === 'month_start_day') return '15'
+                return null
+            })
+
+            const user = userEvent.setup()
+            const { unmount } = await renderWithProvider(
+                <HomeScreen viewMode="month" />,
+            )
+
+            // MonthView receives monthStartDay and header displays custom range
+            expect(
+                screen.getByTestId('month-view-start-day'),
+            ).toHaveTextContent('15')
+            expect(screen.getByText(/Nov 15.*Dec 14/)).toBeOnTheScreen()
+            expect(screen.getByTestId('next-date-btn')).toBeDisabled()
+
+            // Step backward one custom month
+            await user.press(screen.getByTestId('prev-date-btn'))
+            expect(screen.getByText(/Oct 15.*Nov 14/)).toBeOnTheScreen()
+            expect(screen.getByTestId('next-date-btn')).toBeEnabled()
+
+            // Step forward back to current custom month
+            await user.press(screen.getByTestId('next-date-btn'))
+            expect(screen.getByText(/Nov 15.*Dec 14/)).toBeOnTheScreen()
+            expect(screen.getByTestId('next-date-btn')).toBeDisabled()
+
+            // Pick an earlier date via date picker (targetMonthId < currentMonthId)
+            mockDatePickerDate = new Date(2026, 9, 20)
+            await user.press(screen.getByTestId('date-touchable'))
+            await user.press(screen.getByTestId('confirm-date'))
+            expect(screen.getByText(/Oct 15.*Nov 14/)).toBeOnTheScreen()
+
+            // Pick a later date via date picker (targetMonthId > currentMonthId)
+            mockDatePickerDate = new Date(2026, 10, 20)
+            await user.press(screen.getByTestId('date-touchable'))
+            await user.press(screen.getByTestId('confirm-date'))
+            expect(screen.getByText(/Nov 15.*Dec 14/)).toBeOnTheScreen()
+
+            mockDatePickerDate = null
+            await unmount()
+        }),
+    )
+
+    it(
+        'reactively updates month view when month_start_day setting changes',
+        withMockedDate(new Date('2026-11-25T12:00:00'), async () => {
+            let activeMonthStartDay = '1'
+            jest.mocked(getSetting).mockImplementation((key: string) => {
+                if (key === 'calendar_system') return 'gregorian'
+                if (key === 'month_start_day') return activeMonthStartDay
+                return null
+            })
+
+            const { unmount } = await renderWithProvider(
+                <HomeScreen viewMode="month" />,
+            )
+
+            expect(screen.getByText(/November 2026/)).toBeOnTheScreen()
+            expect(
+                screen.getByTestId('month-view-start-day'),
+            ).toHaveTextContent('1')
+
+            activeMonthStartDay = '15'
+            await act(() => {
+                notifySettingsListeners()
+            })
+
+            expect(screen.getByText(/Nov 15.*Dec 14/)).toBeOnTheScreen()
+            expect(
+                screen.getByTestId('month-view-start-day'),
+            ).toHaveTextContent('15')
+
+            await unmount()
+        }),
+    )
+
+    it('updates custom month on AppState resume when viewing current period', async () => {
+        jest.useFakeTimers()
+        jest.setSystemTime(new Date('2026-11-25T12:00:00'))
+
+        jest.mocked(getSetting).mockImplementation((key: string) => {
+            if (key === 'calendar_system') return 'gregorian'
+            if (key === 'month_start_day') return '15'
+            return null
+        })
+
+        const { unmount } = await renderWithProvider(
+            <HomeScreen viewMode="month" />,
+        )
+
+        expect(screen.getByText(/Nov 15.*Dec 14/)).toBeOnTheScreen()
+
+        const appStateCalls = jest.mocked(AppState.addEventListener).mock.calls
+        const appStateHandler = appStateCalls[appStateCalls.length - 1][1] as (
+            state: import('react-native').AppStateStatus,
+        ) => void
+
+        await act(() => {
+            appStateHandler('background')
+        })
+
+        jest.setSystemTime(new Date('2026-12-15T12:00:00'))
+
+        await act(() => {
+            appStateHandler('active')
+        })
+
+        expect(screen.getByText(/Dec 15.*Jan 14/)).toBeOnTheScreen()
+
+        await unmount()
+        jest.useRealTimers()
+    })
+
+    it('refreshes lastActiveDateRef when leaving foreground before midnight rollover', async () => {
+        jest.useFakeTimers()
+        jest.setSystemTime(new Date('2026-11-14T23:55:00'))
+        const prevAppState = AppState.currentState
+        AppState.currentState = 'active'
+
+        jest.mocked(getSetting).mockImplementation((key: string) => {
+            if (key === 'calendar_system') return 'gregorian'
+            if (key === 'month_start_day') return '15'
+            return null
+        })
+
+        const user = userEvent.setup()
+        const { unmount } = await renderWithProvider(
+            <HomeScreen viewMode="month" />,
+        )
+
+        try {
+            expect(screen.getByText(/Oct 15.*Nov 14/)).toBeOnTheScreen()
+
+            // Cross midnight while in foreground and select Nov 15
+            jest.setSystemTime(new Date('2026-11-15T00:05:00'))
+            mockDatePickerDate = new Date(2026, 10, 15)
+            await user.press(screen.getByTestId('date-touchable'))
+            await user.press(screen.getByTestId('confirm-date'))
+            expect(screen.getByText(/Nov 15.*Dec 14/)).toBeOnTheScreen()
+
+            const appStateCalls = jest.mocked(AppState.addEventListener).mock
+                .calls
+            const appStateHandler = appStateCalls[
+                appStateCalls.length - 1
+            ][1] as (state: import('react-native').AppStateStatus) => void
+
+            // Background on Nov 15, then resume on Dec 15
+            await act(() => {
+                appStateHandler('background')
+            })
+
+            jest.setSystemTime(new Date('2026-12-15T12:00:00'))
+
+            await act(() => {
+                appStateHandler('active')
+            })
+
+            expect(screen.getByText(/Dec 15.*Jan 14/)).toBeOnTheScreen()
+        } finally {
+            mockDatePickerDate = null
+            AppState.currentState = prevAppState
+            await unmount()
+            jest.useRealTimers()
+        }
+    })
+
+    it('advances custom month when midnight passes in foreground before backgrounding without manual date selection', async () => {
+        jest.useFakeTimers()
+        jest.setSystemTime(new Date('2026-11-14T23:55:00'))
+        const prevAppState = AppState.currentState
+        AppState.currentState = 'active'
+
+        jest.mocked(getSetting).mockImplementation((key: string) => {
+            if (key === 'calendar_system') return 'gregorian'
+            if (key === 'month_start_day') return '15'
+            return null
+        })
+
+        const { unmount } = await renderWithProvider(
+            <HomeScreen viewMode="month" />,
+        )
+
+        try {
+            expect(screen.getByText(/Oct 15.*Nov 14/)).toBeOnTheScreen()
+
+            // Cross midnight while in foreground without selecting a new date
+            jest.setSystemTime(new Date('2026-11-15T00:05:00'))
+
+            const appStateCalls = jest.mocked(AppState.addEventListener).mock
+                .calls
+            const appStateHandler = appStateCalls[
+                appStateCalls.length - 1
+            ][1] as (state: import('react-native').AppStateStatus) => void
+
+            await act(() => {
+                appStateHandler('background')
+            })
+
+            await act(() => {
+                appStateHandler('active')
+            })
+
+            expect(screen.getByText(/Nov 15.*Dec 14/)).toBeOnTheScreen()
+        } finally {
+            AppState.currentState = prevAppState
+            await unmount()
+            jest.useRealTimers()
+        }
+    })
 })
