@@ -1088,4 +1088,48 @@ describe('HomeScreen', () => {
             jest.useRealTimers()
         }
     })
+
+    it('advances custom month when midnight passes in foreground before backgrounding without manual date selection', async () => {
+        jest.useFakeTimers()
+        jest.setSystemTime(new Date('2026-11-14T23:55:00'))
+        const prevAppState = AppState.currentState
+        AppState.currentState = 'active'
+
+        jest.mocked(getSetting).mockImplementation((key: string) => {
+            if (key === 'calendar_system') return 'gregorian'
+            if (key === 'month_start_day') return '15'
+            return null
+        })
+
+        const { unmount } = await renderWithProvider(
+            <HomeScreen viewMode="month" />,
+        )
+
+        try {
+            expect(screen.getByText(/Oct 15.*Nov 14/)).toBeOnTheScreen()
+
+            // Cross midnight while in foreground without selecting a new date
+            jest.setSystemTime(new Date('2026-11-15T00:05:00'))
+
+            const appStateCalls = jest.mocked(AppState.addEventListener).mock
+                .calls
+            const appStateHandler = appStateCalls[
+                appStateCalls.length - 1
+            ][1] as (state: import('react-native').AppStateStatus) => void
+
+            await act(() => {
+                appStateHandler('background')
+            })
+
+            await act(() => {
+                appStateHandler('active')
+            })
+
+            expect(screen.getByText(/Nov 15.*Dec 14/)).toBeOnTheScreen()
+        } finally {
+            AppState.currentState = prevAppState
+            await unmount()
+            jest.useRealTimers()
+        }
+    })
 })

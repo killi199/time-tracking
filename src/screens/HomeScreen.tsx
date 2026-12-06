@@ -114,6 +114,46 @@ export default function HomeScreen({
     const lastActiveDateRef = useRef(getFormattedDate(new Date()))
 
     useEffect(() => {
+        const syncActiveDate = (nextDate: string) => {
+            if (nextDate === lastActiveDateRef.current) return
+
+            let isViewingCurrentPeriod = false
+            if (viewMode === 'day') {
+                isViewingCurrentPeriod =
+                    currentDate === lastActiveDateRef.current
+            } else if (viewMode === 'week') {
+                const weekOptions = {
+                    firstDayOfWeek,
+                    calendar: calendarSystem,
+                }
+                const currentWeek = getWeekRange(currentDate, weekOptions)
+                const lastActiveWeek = getWeekRange(
+                    lastActiveDateRef.current,
+                    weekOptions,
+                )
+                isViewingCurrentPeriod =
+                    currentWeek.start === lastActiveWeek.start
+            } else {
+                const monthOptions = {
+                    calendar: calendarSystem,
+                    monthStartDay,
+                }
+                const currentMonth = getMonthRange(currentDate, monthOptions)
+                const lastActiveMonth = getMonthRange(
+                    lastActiveDateRef.current,
+                    monthOptions,
+                )
+                isViewingCurrentPeriod =
+                    currentMonth.monthIdentifier ===
+                    lastActiveMonth.monthIdentifier
+            }
+
+            if (isViewingCurrentPeriod) {
+                setCurrentDate(nextDate)
+            }
+            lastActiveDateRef.current = nextDate
+        }
+
         const subscription = AppState.addEventListener(
             'change',
             (nextAppState) => {
@@ -121,60 +161,14 @@ export default function HomeScreen({
                     appState.current === 'active' &&
                     INACTIVE_APP_STATES.has(nextAppState)
                 ) {
-                    lastActiveDateRef.current = getFormattedDate(new Date())
+                    syncActiveDate(getFormattedDate(new Date()))
                 }
 
                 if (
                     INACTIVE_APP_STATES.has(appState.current) &&
                     nextAppState === 'active'
                 ) {
-                    const now = new Date()
-                    const newToday = getFormattedDate(now)
-
-                    // If real day changed and we were viewing the active period, update to new "Today"
-                    if (newToday !== lastActiveDateRef.current) {
-                        let isViewingCurrentPeriod = false
-                        if (viewMode === 'day') {
-                            isViewingCurrentPeriod =
-                                currentDate === lastActiveDateRef.current
-                        } else if (viewMode === 'week') {
-                            const weekOptions = {
-                                firstDayOfWeek,
-                                calendar: calendarSystem,
-                            }
-                            const currentWeek = getWeekRange(
-                                currentDate,
-                                weekOptions,
-                            )
-                            const lastActiveWeek = getWeekRange(
-                                lastActiveDateRef.current,
-                                weekOptions,
-                            )
-                            isViewingCurrentPeriod =
-                                currentWeek.start === lastActiveWeek.start
-                        } else {
-                            const monthOptions = {
-                                calendar: calendarSystem,
-                                monthStartDay,
-                            }
-                            const currentMonth = getMonthRange(
-                                currentDate,
-                                monthOptions,
-                            )
-                            const lastActiveMonth = getMonthRange(
-                                lastActiveDateRef.current,
-                                monthOptions,
-                            )
-                            isViewingCurrentPeriod =
-                                currentMonth.monthIdentifier ===
-                                lastActiveMonth.monthIdentifier
-                        }
-
-                        if (isViewingCurrentPeriod) {
-                            setCurrentDate(newToday)
-                        }
-                        lastActiveDateRef.current = newToday
-                    }
+                    syncActiveDate(getFormattedDate(new Date()))
 
                     // Always refresh data on resume
                     setRefreshTrigger((prev) => prev + 1)
