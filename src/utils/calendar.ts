@@ -168,13 +168,11 @@ export function resolveFirstDayOfWeek(
  * Calculates the start and end dates (YYYY-MM-DD) of the week containing dateStr.
  *
  * @param dateStr - Gregorian date in YYYY-MM-DD format.
- * @param firstDayOfWeek - Configured first day of the week.
- * @param calendar - Calendar system used for 'auto' day resolution.
+ * @param options - Calendar and first-day-of-week options.
  */
 export function getWeekRange(
     dateStr: string,
-    firstDayOfWeek: FirstDayOfWeek = 'auto',
-    calendar: CalendarSystem = 'gregorian',
+    { firstDayOfWeek = 'auto', calendar = 'gregorian' }: CalendarOptions = {},
 ): {
     start: string
     end: string
@@ -375,11 +373,10 @@ export function formatHeaderDate(
     }
 
     if (viewMode === 'week') {
-        const { startDate, endDate } = getWeekRange(
-            dateStr,
+        const { startDate, endDate } = getWeekRange(dateStr, {
             firstDayOfWeek,
             calendar,
-        )
+        })
         return formatDateRangeHeader(startDate, endDate, calendar, locale)
     }
 

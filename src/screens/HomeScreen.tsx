@@ -138,15 +138,17 @@ export default function HomeScreen({
                             isViewingCurrentPeriod =
                                 currentDate === lastActiveDateRef.current
                         } else if (viewMode === 'week') {
+                            const weekOptions = {
+                                firstDayOfWeek,
+                                calendar: calendarSystem,
+                            }
                             const currentWeek = getWeekRange(
                                 currentDate,
-                                firstDayOfWeek,
-                                calendarSystem,
+                                weekOptions,
                             )
                             const lastActiveWeek = getWeekRange(
                                 lastActiveDateRef.current,
-                                firstDayOfWeek,
-                                calendarSystem,
+                                weekOptions,
                             )
                             isViewingCurrentPeriod =
                                 currentWeek.start === lastActiveWeek.start
@@ -208,14 +210,9 @@ export default function HomeScreen({
         } else if (viewMode === 'week') {
             const currentWeekStart = getWeekRange(
                 currentDate,
-                firstDayOfWeek,
-                calendarSystem,
+                calendarOptions,
             ).start
-            const todayWeekStart = getWeekRange(
-                todayStr,
-                firstDayOfWeek,
-                calendarSystem,
-            ).start
+            const todayWeekStart = getWeekRange(todayStr, calendarOptions).start
             return currentWeekStart < todayWeekStart
         } else {
             return currentDate < todayStr
@@ -442,13 +439,11 @@ export default function HomeScreen({
         } else if (viewMode === 'week') {
             const currentWeekStart = getWeekRange(
                 currentDate,
-                firstDayOfWeek,
-                calendarSystem,
+                calendarOptions,
             ).start
             const targetWeekStart = getWeekRange(
                 targetDate,
-                firstDayOfWeek,
-                calendarSystem,
+                calendarOptions,
             ).start
             if (targetWeekStart > currentWeekStart) {
                 nextDirection = 'right'
@@ -516,7 +511,7 @@ export default function HomeScreen({
             return `month-${getMonthRange(currentDate, calendarOptions).monthIdentifier}`
         }
         if (viewMode === 'week') {
-            return `week-${getWeekRange(currentDate, firstDayOfWeek, calendarSystem).start}`
+            return `week-${getWeekRange(currentDate, calendarOptions).start}`
         }
         return `day-${currentDate}`
     })()

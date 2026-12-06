@@ -217,20 +217,29 @@ describe('calendar utility', () => {
     describe('getWeekRange', () => {
         it('calculates week range with Monday as start', () => {
             // 2026-11-11 is a Wednesday
-            const range = getWeekRange('2026-11-11', 'monday', 'gregorian')
+            const range = getWeekRange('2026-11-11', {
+                firstDayOfWeek: 'monday',
+                calendar: 'gregorian',
+            })
             expect(range.start).toBe('2026-11-09') // Monday
             expect(range.end).toBe('2026-11-15') // Sunday
         })
 
         it('calculates week range with Saturday as start', () => {
             // 2026-11-11 is a Wednesday
-            const range = getWeekRange('2026-11-11', 'saturday', 'gregorian')
+            const range = getWeekRange('2026-11-11', {
+                firstDayOfWeek: 'saturday',
+                calendar: 'gregorian',
+            })
             expect(range.start).toBe('2026-11-07') // Saturday
             expect(range.end).toBe('2026-11-13') // Friday
         })
 
         it('calculates week range with Sunday as start', () => {
-            const range = getWeekRange('2026-11-11', 'sunday', 'gregorian')
+            const range = getWeekRange('2026-11-11', {
+                firstDayOfWeek: 'sunday',
+                calendar: 'gregorian',
+            })
             expect(range.start).toBe('2026-11-08') // Sunday
             expect(range.end).toBe('2026-11-14') // Saturday
         })

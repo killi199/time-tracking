@@ -184,7 +184,10 @@ export default function WeekView({
 
     const activeCalendar = calendar ?? getActiveCalendarSystem()
     const activeFirstDay = firstDayOfWeek ?? getSavedFirstDayOfWeek()
-    const { start, end } = getWeekRange(date, activeFirstDay, activeCalendar)
+    const { start, end } = getWeekRange(date, {
+        firstDayOfWeek: activeFirstDay,
+        calendar: activeCalendar,
+    })
     const loadedEvents = getEventsRange(start, end)
     const events = processEvents(loadedEvents)
     const { weekWorked, weekBalance, overallBalance } = calculateMetrics(
