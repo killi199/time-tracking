@@ -10640,9 +10640,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-restart@npm:0.0.29":
-  version: 0.0.29
-  resolution: "react-native-restart@npm:0.0.29"
+"react-native-restart@npm:0.0.30":
+  version: 0.0.30
+  resolution: "react-native-restart@npm:0.0.30"
   peerDependencies:
     react: "*"
     react-native: "*"
@@ -10650,7 +10650,7 @@ __metadata:
   peerDependenciesMeta:
     react-native-windows:
       optional: true
-  checksum: 10c0/6c12be14d45563e824fbb62c3ec55e23958cb761606fe4ad460005f5e65a2f3655f540f10e18fe323c67e880325ddf3647f61eee492a3c741630493f5e7cadf8
+  checksum: 10c0/80abe7d78d4a48a0528d2d59a027aebe04ed96ef6994c7e7bdd6b3f709380dc2fd8a774681bde8916f6698b478c9499c5ef3982d56bc5ae663b769ca33c1aed2
   languageName: node
   linkType: hard
 
@@ -12021,7 +12021,7 @@ __metadata:
     react-native-nfc-manager: "npm:4.3.0"
     react-native-paper: "npm:5.15.5"
     react-native-reanimated: "npm:4.7.1"
-    react-native-restart: "npm:0.0.29"
+    react-native-restart: "npm:0.0.30"
     react-native-safe-area-context: "npm:~5.11.1"
     react-native-screens: "npm:~4.30.1"
     react-native-web: "npm:0.21.4"
