@@ -10597,9 +10597,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-nfc-manager@npm:4.3.0":
-  version: 4.3.0
-  resolution: "react-native-nfc-manager@npm:4.3.0"
+"react-native-nfc-manager@npm:4.3.1":
+  version: 4.3.1
+  resolution: "react-native-nfc-manager@npm:4.3.1"
   peerDependencies:
     "@expo/config-plugins": "*"
     react: ">=18.2"
@@ -10607,7 +10607,7 @@ __metadata:
   peerDependenciesMeta:
     "@expo/config-plugins":
       optional: true
-  checksum: 10c0/619b04ce6f087bdef9b189bccf1c11ef612ae78de75eeb158767054cc6dc1848e5d44c88f28fe78e53e4ad66dacd9d2d4c5210a2a4b9b5da543ae44262b1e806
+  checksum: 10c0/83603861cec2a7bf9e69f8d59909ef54bb00ac58075c8aaf751ff960100f233e54b213bdefa0b3040522c37428ba7805f9d2418b05ba240ad449b029b1cd5272
   languageName: node
   linkType: hard
 
@@ -12018,7 +12018,7 @@ __metadata:
     react-i18next: "npm:18.0.3"
     react-native: "npm:0.88.1"
     react-native-gesture-handler: "npm:~3.3.0"
-    react-native-nfc-manager: "npm:4.3.0"
+    react-native-nfc-manager: "npm:4.3.1"
     react-native-paper: "npm:5.15.5"
     react-native-reanimated: "npm:4.7.1"
     react-native-restart: "npm:0.0.29"
