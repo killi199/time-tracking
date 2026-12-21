@@ -1,0 +1,4 @@
+- New: Configurable first day of the month (#574)
+- New: Add Jalali (Solar Hijri) calendar and configurable first day of week (#529)
+- Fix: Translate language name on the settings screen (#561)
+- General improvements to app stability, dependencies, and code maintenance.

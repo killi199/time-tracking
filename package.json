@@ -1,7 +1,7 @@
 {
     "name": "time-tracking",
-    "version": "1.6.0",
-    "versionCode": 25,
+    "version": "1.7.0",
+    "versionCode": 26,
     "main": "expo-router/entry",
     "scripts": {
         "start": "expo start",
