@@ -31,7 +31,7 @@
         "@expo/ui": "~58.2.0",
         "@maplibre/maplibre-react-native": "11.5.2",
         "@react-native-community/slider": "5.2.1",
-        "@react-native-vector-icons/material-design-icons": "^14.0.0",
+        "@react-native-vector-icons/material-design-icons": "^14.0.2",
         "@react-native/metro-config": "0.88.2",
         "date-fns": "4.4.0",
         "date-fns-jalali": "4.4.0-2",

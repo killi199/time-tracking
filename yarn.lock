@@ -2949,15 +2949,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-native-vector-icons/common@npm:^14.0.0":
-  version: 14.0.0
-  resolution: "@react-native-vector-icons/common@npm:14.0.0"
+"@react-native-vector-icons/common@npm:^14.0.2":
+  version: 14.0.2
+  resolution: "@react-native-vector-icons/common@npm:14.0.2"
   dependencies:
     find-up: "npm:^8.0.0"
     picocolors: "npm:^1.1.1"
     plist: "npm:^3.1.0"
   peerDependencies:
-    "@react-native-vector-icons/get-image": ^14.0.0
+    "@react-native-vector-icons/get-image": ^14.0.1
     "@react-native/assets-registry": "*"
     expo-font: "*"
     react: "*"
@@ -2971,15 +2971,15 @@ __metadata:
       optional: true
   bin:
     rnvi-update-plist: lib/commonjs/scripts/updatePlist.js
-  checksum: 10c0/ac5fbf875a4636079767278fe7dfb01b4d024198ef909dd964b85f7dd411fb4b37bd4747eeeeb09be99579a920557775903a111f43b51c8ad51f216948db4742
+  checksum: 10c0/25414e5766aec5877b1ef04a406259851f23656a47561308b34ab1b97a3f89a1c3b3f407c938b9f121b2f1faafd8cacfe4f83bf3ffb2d4a9c51af968eee93bac
   languageName: node
   linkType: hard
 
-"@react-native-vector-icons/material-design-icons@npm:^14.0.0":
-  version: 14.0.0
-  resolution: "@react-native-vector-icons/material-design-icons@npm:14.0.0"
+"@react-native-vector-icons/material-design-icons@npm:^14.0.2":
+  version: 14.0.2
+  resolution: "@react-native-vector-icons/material-design-icons@npm:14.0.2"
   dependencies:
-    "@react-native-vector-icons/common": "npm:^14.0.0"
+    "@react-native-vector-icons/common": "npm:^14.0.2"
   peerDependencies:
     expo: "*"
     react: "*"
@@ -2987,7 +2987,7 @@ __metadata:
   peerDependenciesMeta:
     expo:
       optional: true
-  checksum: 10c0/7a010467dafee93b044e7a8ab545369cb023751154b40ab31185a7706cfe8690bd0cd3d8024cf2c6a2b2bcd7a44113f88c532da11c2ec5b445c1d26224255764
+  checksum: 10c0/4bf048e55499bf5189882b43ec28fe199af85e3b3513b57167b8151d480296b7b9e12b829492d272ce437f37014f6447716f70b30e4bfb4b6f8e1c03cdc83fc0
   languageName: node
   linkType: hard
 
@@ -11958,7 +11958,7 @@ __metadata:
     "@jest/globals": "npm:~30.5.2"
     "@maplibre/maplibre-react-native": "npm:11.5.2"
     "@react-native-community/slider": "npm:5.2.1"
-    "@react-native-vector-icons/material-design-icons": "npm:^14.0.0"
+    "@react-native-vector-icons/material-design-icons": "npm:^14.0.2"
     "@react-native/jest-preset": "npm:0.88.2"
     "@react-native/metro-config": "npm:0.88.2"
     "@testing-library/react-native": "npm:14.1.1"
