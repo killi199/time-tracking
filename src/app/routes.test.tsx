@@ -1,8 +1,11 @@
 import { describe, it, expect, jest } from '@jest/globals'
 import { render, screen } from '@testing-library/react-native'
-import DayScreen from './(drawer)/(tabs)/index'
-import WeekScreen from './(drawer)/(tabs)/week'
-import MonthScreen from './(drawer)/(tabs)/month'
+import DayTabLayout from './(drawer)/(tabs)/(day)/_layout'
+import DayScreen from './(drawer)/(tabs)/(day)/index'
+import WeekTabLayout from './(drawer)/(tabs)/week/_layout'
+import WeekScreen from './(drawer)/(tabs)/week/index'
+import MonthTabLayout from './(drawer)/(tabs)/month/_layout'
+import MonthScreen from './(drawer)/(tabs)/month/index'
 import GeofenceSetupRoute from './geofence-setup'
 import LanguageSettingsRoute from './language-settings'
 import CalendarSettingsRoute from './calendar-settings'
@@ -12,6 +15,18 @@ import NFCSetupRoute from './nfc-setup'
 import NFCRoute from './nfc'
 import PrivacyPolicyRoute from './privacy-policy'
 import SettingsRoute from './settings'
+
+jest.mock('../components/TabStackLayout', () => {
+    return function MockTabStackLayout(props: { titleKey: string }) {
+        const { Text } =
+            jest.requireActual<typeof import('react-native')>('react-native')
+        return (
+            <Text testID={`mock-tab-stack-layout-${props.titleKey}`}>
+                {props.titleKey}
+            </Text>
+        )
+    }
+})
 
 jest.mock('../screens/HomeScreen', () => {
     return function MockHomeScreen(props: { viewMode: string }) {
@@ -102,14 +117,35 @@ jest.mock('expo-router', () => ({
 }))
 
 describe('App Route Forwarders', () => {
+    it('renders DayTabLayout with home.day titleKey', async () => {
+        await render(<DayTabLayout />)
+        expect(
+            screen.getByTestId('mock-tab-stack-layout-home.day'),
+        ).toBeVisible()
+    })
+
     it('renders DayScreen with day viewMode', async () => {
         await render(<DayScreen />)
         expect(screen.getByTestId('mock-home-screen-day')).toBeVisible()
     })
 
+    it('renders WeekTabLayout with home.week titleKey', async () => {
+        await render(<WeekTabLayout />)
+        expect(
+            screen.getByTestId('mock-tab-stack-layout-home.week'),
+        ).toBeVisible()
+    })
+
     it('renders WeekScreen with week viewMode', async () => {
         await render(<WeekScreen />)
         expect(screen.getByTestId('mock-home-screen-week')).toBeVisible()
+    })
+
+    it('renders MonthTabLayout with home.month titleKey', async () => {
+        await render(<MonthTabLayout />)
+        expect(
+            screen.getByTestId('mock-tab-stack-layout-home.month'),
+        ).toBeVisible()
     })
 
     it('renders MonthScreen with month viewMode', async () => {

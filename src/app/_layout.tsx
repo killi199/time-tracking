@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import * as Localization from 'expo-localization'
 import RNRestart from 'react-native-restart'
 import * as SystemUI from 'expo-system-ui'
+import * as SplashScreen from 'expo-splash-screen'
 
 import { ThemeProvider } from '../context/ThemeProvider'
 import { initDatabase } from '../db/database'
@@ -15,6 +16,12 @@ import initI18n from '../i18n/i18n'
 import { initNfcService } from '../services/NFCService'
 import { initQuickActions } from '../services/QuickActionService'
 import '../services/LocationTask'
+
+const handleSplashScreenError = (error: unknown) => {
+    console.warn('Splash screen operation failed', error)
+}
+
+void SplashScreen.preventAutoHideAsync().catch(handleSplashScreenError)
 
 /**
  * Renders the root Stack with the navigation theme derived from the current
@@ -119,6 +126,20 @@ export default function RootLayout() {
         }
         void init()
     }, [])
+
+    useEffect(() => {
+        if (!isReady) return
+        let frame2 = 0
+        const frame1 = requestAnimationFrame(() => {
+            frame2 = requestAnimationFrame(() => {
+                void SplashScreen.hideAsync().catch(handleSplashScreenError)
+            })
+        })
+        return () => {
+            cancelAnimationFrame(frame1)
+            cancelAnimationFrame(frame2)
+        }
+    }, [isReady])
 
     useEffect(() => {
         if (!isReady) return
