@@ -3,6 +3,7 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals'
 import { render, screen, waitFor } from '@testing-library/react-native'
 import { AppState } from 'react-native'
 import * as SystemUI from 'expo-system-ui'
+import * as SplashScreen from 'expo-splash-screen'
 import * as Localization from 'expo-localization'
 import RNRestart from 'react-native-restart'
 import RootLayout from './_layout'
@@ -76,6 +77,11 @@ jest.mock('expo-router', () => {
 
 jest.mock('expo-system-ui', () => ({
     setBackgroundColorAsync: jest.fn(() => Promise.resolve()),
+}))
+
+jest.mock('expo-splash-screen', () => ({
+    preventAutoHideAsync: jest.fn(() => Promise.resolve()),
+    hideAsync: jest.fn(() => Promise.resolve()),
 }))
 
 jest.mock('@expo/ui/jetpack-compose', () => ({
@@ -199,11 +205,30 @@ describe('RootLayout', () => {
         consoleErrorSpy.mockRestore()
     })
 
-    it('sets SystemUI background color to theme background', async () => {
+    it('sets SystemUI background color to theme background and hides splash screen after layout frames', async () => {
         await render(<RootLayout />)
         expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalledWith(
             'rgba(255, 251, 254, 1)',
         )
+        await waitFor(() => {
+            expect(SplashScreen.hideAsync).toHaveBeenCalled()
+        })
+    })
+
+    it('logs a warning if hiding the splash screen rejects', async () => {
+        const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
+        const splashError = new Error('splash already hidden')
+        jest.mocked(SplashScreen.hideAsync).mockRejectedValueOnce(splashError)
+
+        await render(<RootLayout />)
+
+        await waitFor(() => {
+            expect(warnSpy).toHaveBeenCalledWith(
+                'Splash screen operation failed',
+                splashError,
+            )
+        })
+        warnSpy.mockRestore()
     })
 
     it('restarts the app when timezone changes on app active', async () => {
