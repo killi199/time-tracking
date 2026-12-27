@@ -216,7 +216,7 @@ export default function MonthView({
         return null
     }
 
-    const renderItem = ({ item }: { item: ProcessedEvent; index: number }) => {
+    const renderItem = ({ item }: { item: ProcessedEvent }) => {
         return (
             <View>
                 {item.showDateHeader ? (

@@ -232,12 +232,7 @@ export default function DayView({
         return null
     }
 
-    const renderItem = ({
-        item,
-    }: {
-        item: ProcessedTimeEvent
-        index: number
-    }) => {
+    const renderItem = ({ item }: { item: ProcessedTimeEvent }) => {
         return (
             <EventListItem
                 item={item}
