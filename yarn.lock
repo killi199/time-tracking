@@ -7194,15 +7194,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"i18next@npm:27.2.16":
-  version: 27.2.16
-  resolution: "i18next@npm:27.2.16"
+"i18next@npm:27.2.17":
+  version: 27.2.17
+  resolution: "i18next@npm:27.2.17"
   peerDependencies:
     typescript: ^5 || ^6 || ^7
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/7028b5cef87ddd8e6c28287706f375a2119d146c3e7a9ab645b0716b89dec29ca82febefdd74e1c163e79b0eec6f99a7e2a3f20b458e4ad3805446080d223c47
+  checksum: 10c0/dca94c982011c1c29dfe9a325ad82e236761c9020cb0d45896aa011b94f4440e60d57a85273b458dc1fe97ba4284d907454d22a073a4e42f2da4c7c5eacba537
   languageName: node
   linkType: hard
 
@@ -11850,7 +11850,7 @@ __metadata:
     expo-status-bar: "npm:~58.0.6"
     expo-system-ui: "npm:~58.0.7"
     expo-task-manager: "npm:~58.0.17"
-    i18next: "npm:27.2.16"
+    i18next: "npm:27.2.17"
     jest: "npm:~30.5.2"
     jest-expo: "npm:~58.0.18"
     jest-junit: "npm:17.0.0"
