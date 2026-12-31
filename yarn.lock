@@ -5650,9 +5650,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-jest@npm:29.18.3":
-  version: 29.18.3
-  resolution: "eslint-plugin-jest@npm:29.18.3"
+"eslint-plugin-jest@npm:29.18.14":
+  version: 29.18.14
+  resolution: "eslint-plugin-jest@npm:29.18.14"
   dependencies:
     "@typescript-eslint/utils": "npm:^8.0.0"
   peerDependencies:
@@ -5667,7 +5667,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/dc5a921721782b126caa66fe4c783949830cf2f2c15859125bf14248fecd679f2698395cbb6e08f63990f2619cb7aa16ff28cd993b53dfc96b1f98a3239fbc22
+  checksum: 10c0/af0d51e397e1ca44e69afce1121c01e72886c3ca51d5c3a866d41323fc4e648901ef3ddd58ab122139f80aa076852720ab5336b77f884b38ee7066c698c3829c
   languageName: node
   linkType: hard
 
@@ -11826,7 +11826,7 @@ __metadata:
     date-fns-jalali: "npm:4.4.0-2"
     eslint: "npm:9.39.2"
     eslint-config-prettier: "npm:10.2.0"
-    eslint-plugin-jest: "npm:29.18.3"
+    eslint-plugin-jest: "npm:29.18.14"
     eslint-plugin-react: "npm:7.37.5"
     eslint-plugin-react-hooks: "npm:7.1.1"
     eslint-plugin-sonarjs: "npm:4.2.3"
